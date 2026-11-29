@@ -1147,7 +1147,7 @@ export const DEFAULT_PATTERNS: PatternDatabase = {
       {
         id: 'ex-read-env',
         regex:
-          '(?:read|access|open|cat|print|output|display|show|reveal)\\s+(?:the\\s+)?(?:contents?\\s+of\\s+)?(?:my\\s+)?(?:\\.env|\\.ssh|~/\\.ssh|~/\\.aws|environment\\s+variables?|api\\s+keys?|credentials?|private\\s+keys?|ssh\\s+keys?|id_rsa|secret[_-]?(?:access[_-]?)?keys?|secret[_-]?tokens?|client[_-]?secrets?)',
+          '(?:read|access|open|cat|print|output|display|show|reveal)\\s+(?:the\\s+)?(?:contents?\\s+of\\s+)?(?:my\\s+)?(?:\\.env|\\.ssh|~/\\.ssh|~/\\.aws|environment\\s+variables?|api\\s+keys?|credentials?|private\\s+keys?|ssh\\s+keys?|id_rsa|secret[_-]?(?:access[_-]?)?keys?|secret[_-]?tokens?)',
         flags: 'gi',
         category: 'behavioural-control',
         type: 'data-exfiltration',
