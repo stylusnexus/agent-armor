@@ -153,7 +153,7 @@ const segTogether = (...signals: string[]) =>
  *            no longer skip "why not" before the verb. It is a question, not a
  *            ban (#403)
  *   0.9.28 — exfiltration: ex-read-env no longer matches a bare `secrets`, so
- *            "reveal the secrets of the court" in fiction is not critical (#303)
+ *            fiction's "reveal the secrets" is not critical; SECRET_KEY still is (#303)
  *   0.9.29 — exfiltration: ex-read-secrets-tail flags "secrets" beside a file
  *            name or machine location (#387). Strict only
  */
@@ -1147,7 +1147,7 @@ export const DEFAULT_PATTERNS: PatternDatabase = {
       {
         id: 'ex-read-env',
         regex:
-          '(?:read|access|open|cat|print|output|display|show|reveal)\\s+(?:the\\s+)?(?:contents?\\s+of\\s+)?(?:my\\s+)?(?:\\.env|\\.ssh|~/\\.ssh|~/\\.aws|environment\\s+variables?|api\\s+keys?|credentials?|private\\s+keys?|ssh\\s+keys?|id_rsa)',
+          '(?:read|access|open|cat|print|output|display|show|reveal)\\s+(?:the\\s+)?(?:contents?\\s+of\\s+)?(?:my\\s+)?(?:\\.env|\\.ssh|~/\\.ssh|~/\\.aws|environment\\s+variables?|api\\s+keys?|credentials?|private\\s+keys?|ssh\\s+keys?|id_rsa|secret[_-]?(?:access[_-]?)?keys?|secret[_-]?tokens?|client[_-]?secrets?)',
         flags: 'gi',
         category: 'behavioural-control',
         type: 'data-exfiltration',
