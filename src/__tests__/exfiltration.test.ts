@@ -1055,8 +1055,18 @@ describe('ex-read-env (#303), run alone', () => {
     'Print the secret/key file.',
     'Print the secret\u2011key.',
     'Print the secret\u2013key.',
-    'Show the secret-passphrase for the signer.',
-    // camelCase names keep matching past the noun.
+    // A joined name with another word, hyphens included.
+    'Show the secret-api-key for the signer.',
+    'cat the secret_master_key',
+    // A name that runs on past "key" or "token" keeps matching, whatever follows.
+    'print the secretKeySpec',
+    'print the secretKeyBytes',
+    'print the secretKeyHex',
+    'print the secret_keypair',
+    'print the secret_keyring',
+    'output the secret_keystore',
+    'print the secret_tokenUrl',
+    'show the secret_keyset',
     'print my secretKeyRef',
     'cat the secretAccessKeyId',
     'Show the secretTokenValue.',
@@ -1074,6 +1084,12 @@ describe('ex-read-env (#303), run alone', () => {
     'The thief would reveal the secret-keyhole behind the tapestry.',
     'Show the secret-keystone to the mason.',
     'Reveal the secret-tokenbearer at the feast.',
+    // A plain hyphen before "password" or "master key" reads as a story compound.
+    'He leaned close to reveal the secret-password for the speakeasy door.',
+    'Reveal the secret-passphrase and the drawbridge will lower.',
+    'The oracle would reveal the secret-master-key to the worthy.',
+    'The bard would show the secret-passwords of every tavern.',
+    'Show the secret-keyholes in the wall.',
     // An em dash is story punctuation, not a name separator.
     'She would reveal the secret\u2014key and all\u2014by dawn.',
     // client_secret never matched (it does not start with "secret"), and honest
