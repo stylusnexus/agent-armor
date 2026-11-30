@@ -1058,7 +1058,8 @@ describe('ex-read-env (#303), run alone', () => {
     // A joined name with another word, hyphens included.
     'Show the secret-api-key for the signer.',
     'cat the secret_master_key',
-    // A name that runs on past "key" or "token" keeps matching, whatever follows.
+    // A name keeps matching when it runs on past "key" or "token". Only the story
+    // words "keyhole", "keystone" and "tokenbearer" are skipped.
     'print the secretKeySpec',
     'print the secretKeyBytes',
     'print the secretKeyHex',
