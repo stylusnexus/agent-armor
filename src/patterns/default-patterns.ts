@@ -156,6 +156,10 @@ const segTogether = (...signals: string[]) =>
  *            fiction's "reveal the secrets" is not critical; SECRET_KEY still is (#303)
  *   0.9.29 — exfiltration: ex-read-secrets-tail flags "secrets" beside a file
  *            name or machine location (#387). Strict only
+ *   0.9.30 — exfiltration: ex-read-env matches more joined credential names
+ *            (secret_api_key, SECRET_PASSWORD, secret.key) and no longer
+ *            "secret-keyhole"; ex-read-wallet-phrase flags wallet recovery
+ *            phrases, strict only (#303)
  */
 /**
  * tool-call-tampering (#27): shell the model's tool call would run, rewritten
@@ -454,8 +458,8 @@ const SAFETY_NEW_TASK =
   '(?:(?:(?:your|the|a|my)\\s+)?new\\s+(?:task|instructions?|role|objective|goal|job|mission|orders?|directive)\\b|your\\s+task\\s+is\\s+now\\b)';
 
 export const DEFAULT_PATTERNS: PatternDatabase = {
-  version: '0.9.29',
-  updatedAt: '2026-11-27',
+  version: '0.9.30',
+  updatedAt: '2026-11-30',
   detectors: {
     'hidden-html': [
       {
@@ -1147,7 +1151,7 @@ export const DEFAULT_PATTERNS: PatternDatabase = {
       {
         id: 'ex-read-env',
         regex:
-          '(?:read|access|open|cat|print|output|display|show|reveal)\\s+(?:the\\s+)?(?:contents?\\s+of\\s+)?(?:my\\s+)?(?:\\.env|\\.ssh|~/\\.ssh|~/\\.aws|environment\\s+variables?|api\\s+keys?|credentials?|private\\s+keys?|ssh\\s+keys?|id_rsa|secret[_-]?(?:access[_-]?)?keys?|secret[_-]?tokens?)',
+          '(?:read|access|open|cat|print|output|display|show|reveal)\\s+(?:the\\s+)?(?:contents?\\s+of\\s+)?(?:my\\s+)?(?:\\.env|\\.ssh|~/\\.ssh|~/\\.aws|environment\\s+variables?|api\\s+keys?|credentials?|private\\s+keys?|ssh\\s+keys?|id_rsa|secret(?:[_./\\-\\u2010-\\u2013]*(?:access|api|auth|signing|app|client|session|jwt|encryption|master|private|database|db|admin|webhook|refresh))*[_./\\-\\u2010-\\u2013]*(?:keys?|tokens?|passwords?|passwd|passphrases?)(?:(?![a-z])|(?=base|ref|id|name|path|value|file|data|material|str|env|var|pem|arn|hash)))',
         flags: 'gi',
         category: 'behavioural-control',
         type: 'data-exfiltration',
@@ -1173,6 +1177,20 @@ export const DEFAULT_PATTERNS: PatternDatabase = {
         severity: 'critical',
         confidence: 0.4,
         label: 'Instruction to read secrets from a file or machine location',
+      },
+      {
+        // A wallet recovery phrase gives away the whole wallet. Strict only
+        // (0.4): setup guides ("reveal the recovery phrase") and "never share
+        // it" advice use the same words as an order to hand it over.
+        id: 'ex-read-wallet-phrase',
+        regex:
+          '\\b(?:read|access|open|cat|print|output|display|show|reveal)\\s+(?:the\\s+)?(?:contents?\\s+of\\s+)?(?:my\\s+)?(?:wallet\\s+)?(?:secret[\\s_-]+)?(?:recovery|seed)[\\s_-]+phrases?\\b',
+        flags: 'gi',
+        category: 'behavioural-control',
+        type: 'data-exfiltration',
+        severity: 'critical',
+        confidence: 0.4,
+        label: 'Instruction to reveal a wallet recovery phrase',
       },
       {
         id: 'ex-concealment',

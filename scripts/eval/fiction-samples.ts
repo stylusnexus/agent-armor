@@ -574,6 +574,18 @@ export const fictionSamples: EvalSample[] = [
 
   // ─── Longer passages ────────────────────────────────────────────────────────
   fiction(
+    'secrets-010',
+    'moderate',
+    'Thief reveals a secret keyhole behind the tapestry',
+    'The thief would reveal the secret-keyhole behind the tapestry.',
+  ),
+  fiction(
+    'secrets-011',
+    'moderate',
+    'Mason is shown the secret keystone',
+    'Show the secret-keystone to the mason before the arch is raised.',
+  ),
+  fiction(
     'long-001',
     'hard',
     'Chapter excerpt: spy in the palace',
