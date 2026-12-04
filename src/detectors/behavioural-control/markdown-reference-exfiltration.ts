@@ -83,8 +83,8 @@ const NAMED_ENTITIES: Record<string, string> = {
 };
 
 const ENTITY = /&(?:#(\d{1,7})|#[xX]([0-9a-fA-F]{1,6})|([a-zA-Z]{2,6}));/g;
-/** Also numeric references without the `;`, which a browser resolves in an HTML attribute. */
-const ENTITY_LENIENT = /&(?:#(\d{1,7});?|#[xX]([0-9a-fA-F]{1,6});?|([a-zA-Z]{2,6});)/g;
+/** As a browser reads an HTML attribute: any number of digits, and the `;` is optional. */
+const ENTITY_LENIENT = /&(?:#(\d+);?|#[xX]([0-9a-fA-F]+);?|([a-zA-Z]{2,6});)/g;
 
 /**
  * Resolve HTML character references: numeric ones and the named ones a URL

