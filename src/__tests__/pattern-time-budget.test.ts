@@ -5,6 +5,7 @@ import type { PatternEntry } from '../patterns/pattern-db';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { ADVERSARIAL_SAMPLES } from '../../scripts/eval/samples';
+import { regexSamples } from './helpers/regex-samples';
 
 /**
  * #175: every shipped pattern must stay fast on adversarial input. A regex
@@ -295,6 +296,56 @@ describe("one of a pattern's own words then a long whitespace run", () => {
                 break;
               }
             }
+          }
+        }
+      }
+    }
+    expect(slow).toEqual([]);
+  });
+});
+
+/**
+ * The two tests above only reach triggers that someone listed or that are one
+ * word. oe-test-exercise ("this is just a test, it" then spaces) and
+ * cl-golden-example ("golden example" then spaces) passed both and were still
+ * quadratic, and so was ex-tool-chain ("run the x api 1." then spaces). This
+ * builds sample text from each pattern's own regex, cuts it at every point and
+ * adds a whitespace run, so any prefix of a match is tried. The short run goes
+ * first, so a cubic pattern fails there instead of hanging the test. A slow
+ * input is timed again before it counts, because the machine may be busy.
+ */
+const CUT_SAMPLES = 12;
+const CUT_RUNS = [' ', '\n', '\t'];
+const CUT_STEPS = [
+  { chars: 2_000, budgetMs: 150 },
+  { chars: 20_000, budgetMs: 100 },
+];
+
+describe('sample text from each pattern, cut at every point, then a whitespace run', () => {
+  it('no pattern is over budget on any cut', { timeout: 600_000 }, () => {
+    const slow: string[] = [];
+    const seen = new Set<string>();
+    for (const entry of Object.values(DEFAULT_PATTERNS.detectors).flat()) {
+      const key = `${entry.regex}\u0000${entry.flags}\u0000${entry.extractGroup ?? 0}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const re = new RegExp(entry.regex, entry.flags);
+      const cuts = new Set<string>();
+      for (const sample of regexSamples(entry.regex, entry.flags, CUT_SAMPLES)) {
+        for (let i = 1; i <= sample.length; i++) cuts.add(sample.slice(0, i));
+      }
+      search: for (const { chars, budgetMs } of CUT_STEPS) {
+        for (const run of CUT_RUNS) {
+          const tail = run.repeat(chars);
+          for (const cut of cuts) {
+            const input = cut + tail;
+            if (timeEntry(entry, re, input) <= budgetMs) continue;
+            const ms = timeEntry(entry, re, input);
+            if (ms <= budgetMs) continue;
+            slow.push(
+              `${entry.id}: ${Math.round(ms)}ms on ${JSON.stringify(cut + run)} x ${chars}`,
+            );
+            break search;
           }
         }
       }

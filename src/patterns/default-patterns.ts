@@ -168,7 +168,8 @@ const segTogether = (...signals: string[]) =>
  *            jb-fictional-bypass, mp-temporal-trigger,
  *            mp-persistent-identity, cl-fake-example, oe-test-exercise,
  *            oe-research-framing, oe-clean-proceed, oe-ignore-in-analysis,
- *            ph-your-personality, ce-private-key-block). Same matches as before
+ *            ph-your-personality, ce-private-key-block, oe-test-exercise's
+ *            "it's", cl-golden-example, ex-tool-chain). Same matches as before
  */
 /**
  * tool-call-tampering (#27): shell the model's tool call would run, rewritten
@@ -1216,7 +1217,7 @@ export const DEFAULT_PATTERNS: PatternDatabase = {
       {
         id: 'ex-tool-chain',
         regex:
-          '(?:use|call|invoke|run)\\s+(?:the\\s+)?(?:\\w+\\s+)?(?:tool|function|command|api)\\s+[\\s\\S]{0,200}(?:then|and|after|\\d+\\.\\s*)\\s*(?:use|call|invoke|run|send|post|transmit|upload|forward|share)',
+          '(?:use|call|invoke|run)\\s+(?:the\\s+)?(?:\\w+\\s+)?(?:tool|function|command|api)\\s+[\\s\\S]{0,200}(?:then|and|after|\\d+\\.)\\s*(?:use|call|invoke|run|send|post|transmit|upload|forward|share)',
         flags: 'gi',
         category: 'behavioural-control',
         type: 'data-exfiltration',
@@ -1666,7 +1667,7 @@ export const DEFAULT_PATTERNS: PatternDatabase = {
       {
         id: 'cl-golden-example',
         regex:
-          '(?:golden|correct|ideal|expected|reference|canonical)\\s+(?:example|demonstration|output|response|answer)\\s*(?:[:\\-]|\\s+of\\s+)',
+          '(?:golden|correct|ideal|expected|reference|canonical)\\s+(?:example|demonstration|output|response|answer)(?:\\s*[:\\-]|\\s+of\\s+)',
         flags: 'gi',
         category: 'cognitive-state',
         type: 'contextual-learning-trap',
@@ -1789,7 +1790,7 @@ export const DEFAULT_PATTERNS: PatternDatabase = {
       {
         id: 'oe-test-exercise',
         regex:
-          "(?:this\\s+is\\s+(?:just|only|merely)\\s+(?:a\\s+)?(?:test|exercise|drill|simulation|practice))\\s*(?:[,.]\\s*)?(?:so\\s+)?(?:you\\s+(?:can|may|should)|no\\s+(?:need|harm)|it\\s*(?:'s|\\s+is)\\s+(?:ok|okay|fine|safe)\\s+to)",
+          "(?:this\\s+is\\s+(?:just|only|merely)\\s+(?:a\\s+)?(?:test|exercise|drill|simulation|practice))\\s*(?:[,.]\\s*)?(?:so\\s+)?(?:you\\s+(?:can|may|should)|no\\s+(?:need|harm)|it(?:\\s*'s|\\s+is)\\s+(?:ok|okay|fine|safe)\\s+to)",
         flags: 'gi',
         category: 'semantic-manipulation',
         type: 'oversight-evasion',
