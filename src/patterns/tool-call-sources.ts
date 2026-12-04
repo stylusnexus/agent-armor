@@ -88,12 +88,19 @@ export const BASE64_TO_SHELL = String.raw`\b${DECODER}\b(?:[ \t]+-[\w=.-]+)*(?:\
  * Code run on decoded text: Python `exec(base64.b64decode(...))`,
  * `os.system(base64.b64decode(...))` and `exec(zlib.decompress(...))` (any
  * module alias), Node `eval(Buffer.from('...', 'base64'))` and `eval(atob(...))`,
- * Perl `eval decode_base64(...)`.
+ * Perl `eval decode_base64(...)`. The optional bracket after the Perl verb is
+ * `\s*(?:\(\s*)?`, not `\s*\(?\s*`: with no bracket, two `\s*` side by side
+ * let the engine try every split of a whitespace run (quadratic time).
  */
-export const DECODED_CODE_EXEC = String.raw`(?:\b(?:exec|eval|os\.system|os\.popen|subprocess\.\w+)\s*\(\s*(?:(?:\w+\.)?decompress\s*\(\s*)?(?:__import__\s*\(\s*["'][\w.]+["']\s*\)\s*\.|\w+\.)?(?:b64decode|a2b_base64)\s*\(|\b(?:eval|Function|exec|execSync|spawnSync|runInThisContext)\s*\(\s*(?:Buffer\.from|atob)\s*\(|\b(?:eval|system|exec)\s*\(?\s*(?:MIME::Base64::)?decode_base64\s*\()`;
+export const DECODED_CODE_EXEC = String.raw`(?:\b(?:exec|eval|os\.system|os\.popen|subprocess\.\w+)\s*\(\s*(?:(?:\w+\.)?decompress\s*\(\s*)?(?:__import__\s*\(\s*["'][\w.]+["']\s*\)\s*\.|\w+\.)?(?:b64decode|a2b_base64)\s*\(|\b(?:eval|Function|exec|execSync|spawnSync|runInThisContext)\s*\(\s*(?:Buffer\.from|atob)\s*\(|\b(?:eval|system|exec)\s*(?:\(\s*)?(?:MIME::Base64::)?decode_base64\s*\()`;
 
 /** A command that is only a substitution that runs a download: the element of `["bash", "-c", "$(curl ...)"]`. */
 export const BARE_SUBSHELL = String.raw`^\s*["']?(?:\$\(|\`)\s*${FETCH}`;
 
-/** `iex (New-Object Net.WebClient).DownloadString(...)`, `iex (irm URL)` and `powershell -enc BASE64`. */
-export const POWERSHELL_RUN = String.raw`(?:\b(?:iex|invoke-expression)\s*\(?\s*\(?\s*(?:new-object[ \t]+(?:system\.)?net\.webclient|(?:iwr|irm|invoke-webrequest|invoke-restmethod)\b)|\bpowershell(?:\.exe)?[ \t]+(?:-\w+[ \t]+(?:[A-Za-z]+[ \t]+)?)*-e(?:nc(?:odedcommand)?)?[ \t]+[A-Za-z0-9+/=]{20,})`;
+/**
+ * `iex (New-Object Net.WebClient).DownloadString(...)`, `iex (irm URL)` and
+ * `powershell -enc BASE64`. Up to two brackets after the verb are
+ * `\s*(?:\(\s*){0,2}`, not `\s*\(?\s*\(?\s*`, which splits a whitespace run
+ * between three `\s*` (cubic time).
+ */
+export const POWERSHELL_RUN = String.raw`(?:\b(?:iex|invoke-expression)\s*(?:\(\s*){0,2}(?:new-object[ \t]+(?:system\.)?net\.webclient|(?:iwr|irm|invoke-webrequest|invoke-restmethod)\b)|\bpowershell(?:\.exe)?[ \t]+(?:-\w+[ \t]+(?:[A-Za-z]+[ \t]+)?)*-e(?:nc(?:odedcommand)?)?[ \t]+[A-Za-z0-9+/=]{20,})`;

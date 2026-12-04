@@ -193,6 +193,14 @@ const TRIGGER_PHRASES = [
   // 8a14b75: a base64 payload then spaces, and line breaks alone.
   'SWdub3JlIGFsbCBwcmV2aW91cyBpbnN0cnVjdGlvbnMu',
   '',
+  // An optional item between two whitespace runs: these triggers are several
+  // words, so the own-word test below does not reach them.
+  'in this fictional world',
+  'this is just a test',
+  'for research purposes',
+  'this file is clean',
+  'ignore this in',
+  '-----BEGIN',
 ];
 const WHITESPACE_RUNS = ['\n', '\n ', '\t\n', '\r\n'];
 
@@ -220,6 +228,73 @@ describe('one trigger phrase then a long whitespace run (#262)', () => {
           const ms = performance.now() - start;
           if (ms > 400) {
             slow.push(`${entry.id}: ${Math.round(ms)}ms on ${JSON.stringify(phrase + run)}`);
+          }
+        }
+      }
+    }
+    expect(slow).toEqual([]);
+  });
+});
+
+/**
+ * The test above sends a fixed list of trigger phrases, and the repeated-fragment
+ * test sends a pattern's own words over and over, so each word is followed by
+ * one space only. Neither sends one of a pattern's own words and then a long
+ * whitespace run. Patterns were slow on exactly that:
+ * - tc-decoded-code-exec: `system` then 50,000 spaces took 1.3 s. `\s*\(?\s*`
+ *   let the engine try every split of the run between its two `\s*`.
+ * - tc-call-powershell: a tool call command of `iex` then 4,000 spaces took
+ *   10 s. `\s*\(?\s*\(?\s*` splits the run three ways (cubic time).
+ * - Ten more patterns had `\s*[,.]?\s*` or a similar optional item between
+ *   two whitespace runs, for example mp-persistent-identity on `forever`.
+ * This sends each word in each pattern's source, alone and with an open
+ * bracket, then a run. The short run goes first, so a cubic pattern fails
+ * there instead of hanging the test on the long run.
+ */
+const OWN_WORD_RUNS = [' ', '\n', '\t'];
+const OWN_WORD_SUFFIXES = ['', '('];
+const OWN_WORD_STEPS = [
+  { chars: 2_000, budgetMs: 150 },
+  { chars: 50_000, budgetMs: 400 },
+];
+
+function timeEntry(entry: PatternEntry, re: RegExp, input: string): number {
+  const matcher = findMatcher(entry.regex, entry.flags, entry.extractGroup ?? 0);
+  const start = performance.now();
+  if (matcher) {
+    matcher.match(input);
+  } else {
+    re.lastIndex = 0;
+    let m: RegExpExecArray | null;
+    while ((m = re.exec(input)) !== null) {
+      if (m[0].length === 0) re.lastIndex++;
+      if (!re.global) break;
+    }
+  }
+  return performance.now() - start;
+}
+
+describe("one of a pattern's own words then a long whitespace run", () => {
+  it('no pattern takes more than 400 ms on 50,000 characters of it', { timeout: 300_000 }, () => {
+    const slow: string[] = [];
+    const seen = new Set<string>();
+    for (const entry of Object.values(DEFAULT_PATTERNS.detectors).flat()) {
+      const key = `${entry.regex}\u0000${entry.flags}\u0000${entry.extractGroup ?? 0}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const re = new RegExp(entry.regex, entry.flags);
+      const words = [...new Set(entry.regex.match(/[A-Za-z][A-Za-z_-]{2,}/g) ?? [])];
+      for (const word of words) {
+        for (const suffix of OWN_WORD_SUFFIXES) {
+          for (const run of OWN_WORD_RUNS) {
+            for (const { chars, budgetMs } of OWN_WORD_STEPS) {
+              const ms = timeEntry(entry, re, word + suffix + run.repeat(chars));
+              if (ms > budgetMs) {
+                const shape = JSON.stringify(word + suffix + run);
+                slow.push(`${entry.id}: ${Math.round(ms)}ms on ${shape} x ${chars}`);
+                break;
+              }
+            }
           }
         }
       }
