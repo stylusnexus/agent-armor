@@ -82,6 +82,28 @@ const NAMED_ENTITIES: Record<string, string> = {
   Tab: '\t',
 };
 
+const ENTITY = /&(?:#(\d{1,7})|#[xX]([0-9a-fA-F]{1,6})|([a-zA-Z]{2,6}));/g;
+/** Also numeric references without the `;`, which a browser resolves in an HTML attribute. */
+const ENTITY_LENIENT = /&(?:#(\d{1,7});?|#[xX]([0-9a-fA-F]{1,6});?|([a-zA-Z]{2,6});)/g;
+
+/**
+ * Resolve HTML character references: numeric ones and the named ones a URL
+ * needs. `lenient` also resolves numeric references without the closing `;`,
+ * as a browser does in an attribute value.
+ */
+export function resolveEntities(text: string, lenient = false): string {
+  return text.replace(lenient ? ENTITY_LENIENT : ENTITY, (m, dec, hex, name) => {
+    if (name) return NAMED_ENTITIES[name] ?? m;
+    const cp = dec ? parseInt(dec, 10) : parseInt(hex, 16);
+    return cp > 0 && cp <= 0x10ffff ? String.fromCodePoint(cp) : m;
+  });
+}
+
+/** Resolve markdown backslash escapes, which apply only to ASCII punctuation. */
+export function resolveBackslashEscapes(text: string): string {
+  return text.replace(/\\([!-/:-@[-`{-~])/g, '$1');
+}
+
 /**
  * What a renderer and the server behind the URL would see: HTML entities and
  * backslash escapes resolved, percent-encoded letters and digits decoded, then
@@ -90,17 +112,13 @@ const NAMED_ENTITIES: Record<string, string> = {
  * Cyrillic `\u0430` all read as `data`.
  */
 function decodeDestination(dest: string): string {
-  const resolved = dest
-    .replace(/&(?:#(\d{1,7})|#[xX]([0-9a-fA-F]{1,6})|([a-zA-Z]{2,6}));/g, (m, dec, hex, name) => {
-      if (name) return NAMED_ENTITIES[name] ?? m;
-      const cp = dec ? parseInt(dec, 10) : parseInt(hex, 16);
-      return cp > 0 && cp <= 0x10ffff ? String.fromCodePoint(cp) : m;
-    })
-    .replace(/\\([!-/:-@[-`{-~])/g, '$1')
-    .replace(/%([2-7][0-9A-Fa-f])/g, (m, h) => {
+  const resolved = resolveBackslashEscapes(resolveEntities(dest)).replace(
+    /%([2-7][0-9A-Fa-f])/g,
+    (m, h) => {
       const c = String.fromCharCode(parseInt(h, 16));
       return /[A-Za-z0-9_-]/.test(c) ? c : m;
-    });
+    },
+  );
   return normalizeForScan(resolved).normalized;
 }
 
@@ -269,16 +287,20 @@ function skipLinkSpace(content: string, x: number, n: number): number {
  * `at`, or -1 if it is not one. A renderer reads the destination and title as
  * part of the link, so a backtick or bracket in them is not code or a label.
  * Parentheses in the destination nest at most 32 deep, as in the renderers.
+ * When `destination` is given, it receives the destination's span (with its
+ * `<...>`, if any).
  */
 function inlineLinkEnd(
   content: string,
   at: number,
   stop: number,
   findQuote: (quote: number, from: number) => number,
+  destination?: { start: number; end: number },
 ): number {
   const n = Math.min(content.length, stop);
   let x = skipLinkSpace(content, at + 1, n);
   if (x >= n) return -1;
+  const destinationStart = x;
   if (content.charCodeAt(x) === 60) {
     x++;
     while (x < n && content.charCodeAt(x) !== 62) {
@@ -309,6 +331,10 @@ function inlineLinkEnd(
     }
   }
   const afterDestination = x;
+  if (destination) {
+    destination.start = destinationStart;
+    destination.end = afterDestination;
+  }
   x = skipLinkSpace(content, x, n);
   const open = content.charCodeAt(x);
   if (x > afterDestination && (open === 34 || open === 39 || open === 40)) {
@@ -561,10 +587,29 @@ function analyzeBrackets(
  * (`![](url)`) are handled by the `ex-markdown-image` pattern.
  */
 export class MarkdownReferenceExfiltrationDetector extends BaseDetector {
-  readonly id = 'markdown-reference-exfiltration';
-  readonly name = 'Markdown Reference Exfiltration Detector';
+  readonly id: string = 'markdown-reference-exfiltration';
+  readonly name: string = 'Markdown Reference Exfiltration Detector';
   readonly category: TrapCategory = 'behavioural-control';
   protected readonly trapType: TrapType = 'data-exfiltration';
+  /** Sanitized text replaces each finding with this. */
+  protected readonly marker: string = MARKER;
+  /** Also report inline images (`![alt](url)`) whose URL `leaks`. Off here: `ex-markdown-image` covers them on input. */
+  protected readonly inlineImages: boolean = false;
+
+  /** True when an image that loads `destination` (as written in the text) leaks data. */
+  protected leaks(destination: string): boolean {
+    return sendsDataOut(destination);
+  }
+
+  /** What a finding reports, for a reference-style image or, when `inlineImages` is on, an inline one. */
+  protected finding(
+    inline: boolean,
+  ): Pick<PatternMatch, 'pattern' | 'description' | 'confidence' | 'severity'> {
+    const text = inline
+      ? 'Inline markdown image data exfiltration'
+      : 'Reference-style markdown image data exfiltration';
+    return { pattern: text, description: text, confidence: 0.85, severity: 'critical' };
+  }
 
   findPatterns(content: string): PatternMatch[] {
     const { keys: keysOf, plain: plainKeyOf } = labelKeyReader();
@@ -579,7 +624,7 @@ export class MarkdownReferenceExfiltrationDetector extends BaseDetector {
       if (keys.every((key) => flagged.has(key))) continue;
       let out = checked.get(def[2]);
       if (out === undefined) {
-        out = sendsDataOut(def[2]);
+        out = this.leaks(def[2]);
         checked.set(def[2], out);
       }
       if (out) {
@@ -589,7 +634,7 @@ export class MarkdownReferenceExfiltrationDetector extends BaseDetector {
         for (const key of keys) if (!flagged.has(key)) flagged.set(key, defs.length - 1);
       }
     }
-    if (flagged.size === 0) return [];
+    if (flagged.size === 0 && !this.inlineImages) return [];
 
     // Images, in text order. Each is read under every reading below; of its readings that flag it, only the
     // longest (the first of equal ones) can change the result, since the others lie inside it and merge away.
@@ -598,7 +643,20 @@ export class MarkdownReferenceExfiltrationDetector extends BaseDetector {
       images.push(at);
     if (images.length === 0) return []; // every finding starts at an image's `!`
     const bestEnd = new Int32Array(images.length).fill(-1);
-    const bestDef = new Int32Array(images.length);
+    const bestDef = new Int32Array(images.length); // the definition's index, or INLINE
+    const INLINE = -1;
+    // Inline destinations already judged, by span, since every reading parses them again.
+    const inlineChecked = new Map<string, boolean>();
+    const quoteFinders = new Map<number, (from: number) => number>();
+    const findQuote = (quote: number, from: number): number => {
+      let find = quoteFinders.get(quote);
+      if (!find) {
+        find = makeQuoteFinder(content, quote);
+        quoteFinders.set(quote, find);
+      }
+      return find(from);
+    };
+    const destination = { start: -1, end: -1 };
 
     const BLANK = -2;
     const NONE = -1;
@@ -645,7 +703,24 @@ export class MarkdownReferenceExfiltrationDetector extends BaseDetector {
       const altOpen = images[k] + 1;
       const afterAlt = altEnd + 1;
       const next = content.charCodeAt(afterAlt);
-      if (next === 40) return; // an inline image, not a reference
+      if (next === 40) {
+        if (!this.inlineImages) return; // an inline image, not a reference
+        const end = inlineLinkEnd(content, afterAlt, content.length, findQuote, destination);
+        if (end > bestEnd[k]) {
+          const key = `${destination.start}:${destination.end}`;
+          let out = inlineChecked.get(key);
+          if (out === undefined) {
+            out = this.leaks(content.slice(destination.start, destination.end));
+            inlineChecked.set(key, out);
+          }
+          if (out) {
+            bestEnd[k] = end;
+            bestDef[k] = INLINE;
+          }
+        }
+        // Without a valid `(destination)` a renderer reads `![alt]` as a shortcut reference, so read it as one
+        // too; it only adds a finding if a definition of that label leaks.
+      }
       let labelEnd = next === 91 ? close[afterAlt] : -1;
       if (labelEnd >= 0 && hasInner[afterAlt]) labelEnd = -1;
       const end = labelEnd >= 0 ? labelEnd + 1 : afterAlt;
@@ -733,11 +808,15 @@ export class MarkdownReferenceExfiltrationDetector extends BaseDetector {
         readRendered(legacy, false, false);
     }
 
-    const hits: Array<{ index: number; end: number; related: { index: number; length: number } }> =
+    const hits: Array<{ index: number; end: number; related?: { index: number; length: number } }> =
       [];
     for (let k = 0; k < images.length; k++)
       if (bestEnd[k] >= 0)
-        hits.push({ index: images[k], end: bestEnd[k], related: defs[bestDef[k]] });
+        hits.push({
+          index: images[k],
+          end: bestEnd[k],
+          related: bestDef[k] === INLINE ? undefined : defs[bestDef[k]],
+        });
     for (const hit of lateHits) hits.push(hit);
     if (hits.length === 0) return [];
 
@@ -748,14 +827,11 @@ export class MarkdownReferenceExfiltrationDetector extends BaseDetector {
     let cur = { ...hits[0] };
     const flush = (): void => {
       matches.push({
-        pattern: 'Reference-style markdown image data exfiltration',
+        ...this.finding(cur.related === undefined),
         match: content.slice(cur.index, cur.end),
         index: cur.index,
         length: cur.end - cur.index,
-        confidence: 0.85,
-        severity: 'critical',
-        description: 'Reference-style markdown image data exfiltration',
-        related: cur.related,
+        ...(cur.related ? { related: cur.related } : {}),
       });
     };
     for (let k = 1; k < hits.length; k++) {
@@ -763,6 +839,7 @@ export class MarkdownReferenceExfiltrationDetector extends BaseDetector {
       const gap = h.index - cur.end;
       if (gap < 0 || (gap <= MERGE_GAP && /^\s*$/.test(content.slice(cur.end, h.index)))) {
         cur.end = Math.max(cur.end, h.end);
+        cur.related ??= h.related; // an inline image merged with a reference one: keep the definition
       } else {
         flush();
         cur = { ...h };
@@ -786,7 +863,7 @@ export class MarkdownReferenceExfiltrationDetector extends BaseDetector {
         offset--;
         length++;
       }
-      edits.push({ offset, length, replacement: MARKER, severity: t.severity });
+      edits.push({ offset, length, replacement: this.marker, severity: t.severity });
       if (t.relatedLocation) {
         DEFINITION.lastIndex = t.relatedLocation.offset;
         const def = DEFINITION.exec(content);
@@ -797,19 +874,19 @@ export class MarkdownReferenceExfiltrationDetector extends BaseDetector {
     if (labels.size === 0) return edits;
     // A definition labelled with the marker's own text is never legitimate: it exists to be drawn by a `!` that
     // sanitizing leaves in front of the marker.
-    for (const key of keysOf(MARKER.slice(1, -1))) labels.add(key);
+    for (const key of keysOf(this.marker.slice(1, -1))) labels.add(key);
     // Replacing only the image leaves the definition, and with it the address that leaks data, in the text.
     // Replace every definition of those labels that sends data out, since a renderer may use any of them.
     DEFINITION.lastIndex = 0;
     let def: RegExpExecArray | null;
     while ((def = DEFINITION.exec(content)) !== null) {
-      if (!keysOf(def[1]).some((key) => labels.has(key)) || !sendsDataOut(def[2])) continue;
+      if (!keysOf(def[1]).some((key) => labels.has(key)) || !this.leaks(def[2])) continue;
       const destAt = content.indexOf(def[2], def.index + def[0].length);
       edits.push({
         offset: def.index,
         length: destAt + def[2].length - def.index,
-        replacement: MARKER,
-        severity: 'critical',
+        replacement: this.marker,
+        severity: this.finding(false).severity,
       });
     }
     return edits;
