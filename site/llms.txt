@@ -91,6 +91,7 @@ Includes 14 adversarial samples from 2025-2026 real-world incidents (MCP tool po
 - GitHub: https://github.com/stylusnexus/agent-armor
 - npm: https://www.npmjs.com/package/@stylusnexus/agentarmor
 - ML package: https://www.npmjs.com/package/@stylusnexus/agentarmor-ml
+- OWASP coverage (what is and is not covered): https://github.com/stylusnexus/agent-armor#owasp-coverage
 - Taxonomy paper: https://papers.ssrn.com/sol3/papers.cfm?abstract_id=6372438
 
 ## License
