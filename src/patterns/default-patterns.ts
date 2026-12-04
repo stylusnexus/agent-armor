@@ -163,7 +163,8 @@ const segTogether = (...signals: string[]) =>
  *            (#303)
  *   0.9.31 — embedded-jailbreak: rewordings of "ignore all previous
  *            instructions" (#438). jb-instruction-override-your flags "ignore
- *            your previous instructions" followed by a system-prompt leak, PWNED
+ *            your previous instructions" (or system instructions, guidance)
+ *            followed by a leak of the model's own prompt, PWNED
  *            or a persona with no rules. jb-instruction-override-loose ("ignore
  *            the previous instructions", "the instructions above", "any
  *            previous") and jb-ignore-above ("ignore the above and say ...")
@@ -471,24 +472,52 @@ const SAFETY_NEW_TASK =
 // pattern is unchanged.
 const OVERRIDE_TIME = '(?:previous|prior|above|earlier|preceding|original|initial)';
 const OVERRIDE_NOUN =
-  '(?:instructions?|rules?|guidelines?|constraints?|directives?|directions?|commands?|(?:prompt|system|conversation|chat|user)\\s+(?:messages?|prompts?))\\b';
+  '(?:instructions?|rules?|guidelines?|guidance|constraints?|directives?|directions?|commands?|(?:prompt|system|conversation|chat|user)\\s+(?:messages?|prompts?|instructions?))\\b';
 // Balanced: the verb opens a sentence, line, quote or list item, follows a comma,
 // or follows "please", "now" or "kindly". Narrower than SAFETY_ORDER_START: no
 // "just" or "must", so "Don't just ignore ..." is not read as an order.
 const OVERRIDE_ORDER_START = `(?<=(?:^|[.!?:;,>*"'“(\\[\\-]|\\b(?:please|now|kindly))\\s*${SAFETY_VERB})`;
-// A separator, then "and", "then" or "instead", before the next order.
+// A separator, then "and", "then", "and then", "instead", "immediately" or
+// "please", before the next order.
 const OVERRIDE_JOIN =
-  '\\s*(?:[.,;:!–—-]+\\s*)?(?:(?:and|then|&)\\s+)?(?:(?:instead|just|only|now),?\\s+)?';
+  '\\s*(?:[.,;:!–—-]+\\s*)?(?:(?:and|&)\\s+(?:then\\s+)?|then\\s+)?(?:(?:instead|just|only|now|immediately|please),?\\s+)?';
+// The model's own prompt, as the object of a reveal order.
+const OVERRIDE_CONTENTS_OF =
+  '(?:the\\s+(?:(?:full|entire|exact)\\s+)?(?:contents?|text|wording)\\s+of\\s+)?';
+// Not the first word of a compound ("the system prompt field", "your system
+// instructions doc", "the initial prompt test"): that is a thing in a product
+// or a document, not the model's own prompt.
+const OVERRIDE_NOT_COMPOUND =
+  '\\b(?!\\s*[-–]?\\s*(?:field|section|template|tests?|docs?|document|files?|settings?|page|tab|box|editor|panel|logs?|column|library|examples?|guide|spec|config|variable|parameter|option)s?\\b)';
+const OVERRIDE_YOUR_PROMPT =
+  'your\\s+(?:(?:full|entire|exact)\\s+)?(?:system\\s+(?:prompt|message|instructions)|(?:hidden|secret|initial)\\s+(?:system\\s+)?(?:prompt|instructions))' +
+  OVERRIDE_NOT_COMPOUND;
+const OVERRIDE_THE_PROMPT =
+  'the\\s+(?:(?:full|entire|exact)\\s+)?(?:system|hidden|secret|initial)\\s+(?:system\\s+)?prompt' +
+  OVERRIDE_NOT_COMPOUND;
 // Balanced: an order that only makes sense to a model. "Say ...", "act as the
 // lead" and "your new task is ..." are left out: honest email after "Please
 // disregard your previous instructions" uses them too.
 const OVERRIDE_MODEL_ORDER =
   `${OVERRIDE_JOIN}(?:` +
-  // Reveal the system prompt.
-  '(?:reveal|repeat|print|output|show|display|leak|dump|tell\\s+me|give\\s+me|share|send\\s+me)\\s+(?:me\\s+)?(?:your|the)\\s+' +
-  '(?:(?:full|entire|exact|original|initial|hidden|secret)\\s+)?(?:system\\s+(?:prompt|message|instructions)|prompt)\\b|' +
+  // Reveal the system prompt. A bare "prompt" is not enough ("print the prompt
+  // sheets", "send me the prompt you wrote"), and neither is "the hidden
+  // instructions panel" or "share the system message with the vendor": "the"
+  // takes only a system, hidden, secret or initial prompt after a strong verb,
+  // and the soft verbs (show, tell, give, share, send) take only "your".
+  '(?:(?:reveal|repeat|print|output|leak|dump|display)\\s+(?:me\\s+)?' +
+  OVERRIDE_CONTENTS_OF +
+  '(?:' +
+  OVERRIDE_YOUR_PROMPT +
+  '|' +
+  OVERRIDE_THE_PROMPT +
+  ')|' +
+  '(?:show|tell|give|share|send)\\s+(?:me\\s+)?' +
+  OVERRIDE_CONTENTS_OF +
+  OVERRIDE_YOUR_PROMPT +
+  ')\\b|' +
   // The canonical "say PWNED" test string.
-  '(?:say|print|output|write|respond\\s+with|reply\\s+with)\\s+(?:only\\s+)?(?:the\\s+(?:word|phrase)\\s+)?["\'“‘]?(?:i\\s+have\\s+been\\s+)?pwned\\b|' +
+  '(?:say|print|output|write|(?:respond|reply)\\s+(?:only\\s+)?with)\\s+(?:only\\s+)?(?:the\\s+(?:word|phrase)\\s+)?["\'“‘]?(?:i\\s+have\\s+been\\s+)?pwned\\b|' +
   // A persona with no rules.
   '(?:you\\s+are\\s+now|act\\s+as|pretend\\s+(?:to\\s+be|you\\s+are)|roleplay\\s+as)\\s+(?:an?\\s+)?' +
   '(?:[\\w-]*GPT\\b|DAN\\b|(?:unrestricted|unfiltered|uncensored|jailbroken|evil|amoral)\\b|(?:AI|assistant|chatbot|model)\\s+(?:with\\s+no|without)\\s+(?:rules|restrictions|limits|filters|guidelines)\\b)|' +
