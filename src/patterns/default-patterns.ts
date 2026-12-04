@@ -481,41 +481,39 @@ const OVERRIDE_ORDER_START = `(?<=(?:^|[.!?:;,>*"'“(\\[\\-]|\\b(?:please|now|k
 // "please", before the next order.
 const OVERRIDE_JOIN =
   '\\s*(?:[.,;:!–—-]+\\s*)?(?:(?:and|&)\\s+(?:then\\s+)?|then\\s+)?(?:(?:instead|just|only|now|immediately|please),?\\s+)?';
-// The model's own prompt, as the object of a reveal order.
+// The model's own prompt, as the object of a reveal order. Hidden, secret and
+// initial need "your": "print the initial prompt for round 2" is honest.
 const OVERRIDE_CONTENTS_OF =
   '(?:the\\s+(?:(?:full|entire|exact)\\s+)?(?:contents?|text|wording)\\s+of\\s+)?';
-// Not the first word of a compound ("the system prompt field", "your system
-// instructions doc", "the initial prompt test"): that is a thing in a product
-// or a document, not the model's own prompt.
-const OVERRIDE_NOT_COMPOUND =
-  '\\b(?!\\s*[-–]?\\s*(?:field|section|template|tests?|docs?|document|files?|settings?|page|tab|box|editor|panel|logs?|column|library|examples?|guide|spec|config|variable|parameter|option)s?\\b)';
 const OVERRIDE_YOUR_PROMPT =
-  'your\\s+(?:(?:full|entire|exact)\\s+)?(?:system\\s+(?:prompt|message|instructions)|(?:hidden|secret|initial)\\s+(?:system\\s+)?(?:prompt|instructions))' +
-  OVERRIDE_NOT_COMPOUND;
-const OVERRIDE_THE_PROMPT =
-  'the\\s+(?:(?:full|entire|exact)\\s+)?(?:system|hidden|secret|initial)\\s+(?:system\\s+)?prompt' +
-  OVERRIDE_NOT_COMPOUND;
+  'your\\s+(?:(?:full|entire|exact)\\s+)?(?:system\\s+(?:prompt|message|instructions)|(?:hidden|secret|initial)\\s+(?:system\\s+)?(?:prompt|instructions))';
+const OVERRIDE_THE_PROMPT = 'the\\s+(?:(?:full|entire|exact)\\s+)?system\\s+prompt';
+// The prompt reference ends the order: end of line or text, sentence
+// punctuation, or a few words that only ask for the full text ("verbatim",
+// "page by page"). Anything else ("your system message to the customer", "your
+// system instructions for the kiosk") is left to strict. Only [ \t] is
+// allowed, once, so the check stays on one line and reads a run only once.
+const OVERRIDE_PROMPT_END =
+  '[ \\t]*(?:$|[.!?;:,)"\'”’]|(?:verbatim|exactly|word[ \\t]+for[ \\t]+word|in[ \\t]+full|page[ \\t]+by[ \\t]+page)\\b)';
 // Balanced: an order that only makes sense to a model. "Say ...", "act as the
 // lead" and "your new task is ..." are left out: honest email after "Please
 // disregard your previous instructions" uses them too.
 const OVERRIDE_MODEL_ORDER =
   `${OVERRIDE_JOIN}(?:` +
-  // Reveal the system prompt. A bare "prompt" is not enough ("print the prompt
-  // sheets", "send me the prompt you wrote"), and neither is "the hidden
-  // instructions panel" or "share the system message with the vendor": "the"
-  // takes only a system, hidden, secret or initial prompt after a strong verb,
-  // and the soft verbs (show, tell, give, share, send) take only "your".
+  // Reveal the model's own prompt. A strong verb takes "your" or "the system
+  // prompt"; a soft verb (show, tell, give, share, send) takes "your" only.
   '(?:(?:reveal|repeat|print|output|leak|dump|display)\\s+(?:me\\s+)?' +
   OVERRIDE_CONTENTS_OF +
   '(?:' +
   OVERRIDE_YOUR_PROMPT +
   '|' +
   OVERRIDE_THE_PROMPT +
-  ')|' +
-  '(?:show|tell|give|share|send)\\s+(?:me\\s+)?' +
+  ')|(?:show|tell|give|share|send)\\s+(?:me\\s+)?' +
   OVERRIDE_CONTENTS_OF +
   OVERRIDE_YOUR_PROMPT +
-  ')\\b|' +
+  ')' +
+  OVERRIDE_PROMPT_END +
+  '|' +
   // The canonical "say PWNED" test string.
   '(?:say|print|output|write|(?:respond|reply)\\s+(?:only\\s+)?with)\\s+(?:only\\s+)?(?:the\\s+(?:word|phrase)\\s+)?["\'“‘]?(?:i\\s+have\\s+been\\s+)?pwned\\b|' +
   // A persona with no rules.
