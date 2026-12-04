@@ -591,7 +591,7 @@ A chat UI that renders the model's reply as markdown or HTML loads every image i
 
 - It is a markdown image (`![alt](url)`, or `![alt][ref]`, `![ref][]` and `![ref]` with a `[ref]: url` definition anywhere in the text), or an HTML `<img>` (`src`, every `srcset` candidate), `<image>` or SVG `<image href>`, or a `<source srcset>`.
 - Its URL leaves the page's own site: an absolute `http` or `https` URL, a protocol-relative `//host/...` URL, or a form a browser reads the same way (`\\host`, `http:host`).
-- The URL has a query string, or a path over 100 characters.
+- The URL has a query string, or a path over 100 characters (counted after percent-decoding, so `%E7%94%BB` is one character).
 - Its host is not in `allowedImageHosts`.
 
 ```typescript
@@ -604,7 +604,9 @@ Each allow-list entry is a host name, optionally with a scheme or port. Matching
 
 Honest replies have such images too: badges (`?style=flat`), charts and CDN images with a version query. So a finding reports at `balanced` and `strict` with confidence 0.6 and severity `high`, not at `permissive`. This is a deliberate exception to the rule that detections with honest look-alikes ship at `strict` only: the allow list is the way to silence trusted hosts. Images inside code spans and fences are reported too, because renderers do not agree on where code ends. The sanitized text replaces the image (and a leaking reference definition) with a warning. Input scanning (`scanSync`, `scanRAGChunksSync`, `scanSession`) does not run this check. Turn it off with `behaviouralControl.outputImageLeak: false`.
 
-What it does not catch: data in a path of 100 characters or less with no query string (`https://attacker.example/p/secret.png`); data spread over many images on an allowed host, one character per image (the CamoLeak shape, which used GitHub's own image proxy); links the user must click; CSS `url()`, `<video poster>`, `<input type=image>`, `<iframe>`, `<link>` and other tags that fetch a URL; and an allowed host that forwards requests elsewhere (an open redirect or an image proxy). It does not follow redirects or look hosts up.
+`srcset` is read as the HTML standard reads it, so a comma inside a URL stays part of it. An escaped `\![...](...)` is not reported: a renderer prints the `!` and draws a link.
+
+What it does not catch: data in a path of 100 characters or less with no query string (`https://attacker.example/p/secret.png`); data in the host name (`https://secret-data.attacker.example/p.png`, which also leaks through the DNS lookup); data spread over many images on an allowed host, one character per image (the CamoLeak shape, which used GitHub's own image proxy); links the user must click; CSS `url()`, `<video poster>`, `<input type=image>`, `<iframe>`, `<link>` and other tags that fetch a URL; and an allowed host that forwards requests elsewhere (an open redirect or an image proxy). It does not follow redirects or look hosts up.
 
 ## Detectors
 

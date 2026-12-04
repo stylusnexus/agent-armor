@@ -78,6 +78,7 @@ export class OutputImageLeakDetector extends MarkdownReferenceExfiltrationDetect
   readonly name: string = 'Output Image Leak Detector';
   protected readonly marker: string = '[BLOCKED: image that could leak data removed by AgentArmor]';
   protected readonly inlineImages: boolean = true;
+  protected readonly escapedBangIsText: boolean = true;
   private readonly allowed: Set<string>;
 
   /** @param allowedImageHosts host names whose images are never reported. */
@@ -101,44 +102,58 @@ export class OutputImageLeakDetector extends MarkdownReferenceExfiltrationDetect
       destination.startsWith('<') && destination.endsWith('>')
         ? destination.slice(1, -1)
         : destination;
-    return (
-      this.urlLeaks(resolveEntities(resolveBackslashEscapes(dest))) ||
-      this.urlLeaks(resolveBackslashEscapes(resolveEntities(dest))) ||
-      this.urlLeaks(dest)
-    );
+    for (const text of new Set([
+      resolveEntities(resolveBackslashEscapes(dest)),
+      resolveBackslashEscapes(resolveEntities(dest)),
+      dest,
+    ]))
+      if (this.urlLeaks(text)) return true;
+    return false;
   }
 
   /** An HTML attribute value, as written. */
   private attributeLeaks(value: string, srcset: boolean): boolean {
-    for (const text of [resolveEntities(value, true), resolveEntities(value), value]) {
+    for (const text of new Set([resolveEntities(value, true), resolveEntities(value), value])) {
       if (!srcset) {
         if (this.urlLeaks(text)) return true;
         continue;
       }
-      // Candidates are split by commas and descriptors by spaces; a URL may hold commas too. Judge every piece.
-      for (const piece of text.split(/[\s,]+/)) if (piece && this.urlLeaks(piece)) return true;
+      for (const url of srcsetUrls(text)) if (this.urlLeaks(url)) return true;
     }
     return false;
   }
 
+  /** Verdicts for URLs already judged in this scan. */
+  private judged = new Map<string, boolean>();
+
   /** True when loading `url` would send a query string or a long path to a host that is not allowed. */
   private urlLeaks(url: string): boolean {
+    // Without a `?` there is no query, and a path over LONG_PATH characters needs at least that many characters
+    // of text (the path is measured decoded, so it is never longer than the text). Such a URL cannot leak, so
+    // it is not parsed: parsing is the slow part, above all for text the parser rejects.
+    if (url.length < LONG_PATH && !url.includes('?')) return false;
+    let verdict = this.judged.get(url);
+    if (verdict === undefined) {
+      verdict = this.parseLeaks(url);
+      this.judged.set(url, verdict);
+    }
+    return verdict;
+  }
+
+  private parseLeaks(url: string): boolean {
     for (const base of PAGE_BASES) {
-      let parsed: URL;
-      try {
-        parsed = new URL(url, base);
-      } catch {
-        continue;
-      }
+      const parsed = parseUrl(url, base);
+      if (!parsed) continue;
       if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') continue;
       if (parsed.hostname === PAGE_HOST) continue;
       if (this.allowed.has(hostKey(parsed.hostname))) continue;
-      if (parsed.search !== '' || parsed.pathname.length > LONG_PATH) return true;
+      if (parsed.search !== '' || decodedLength(parsed.pathname) > LONG_PATH) return true;
     }
     return false;
   }
 
   findPatterns(content: string): PatternMatch[] {
+    this.judged.clear();
     const matches = super.findPatterns(content);
     const html = this.htmlImages(content);
     if (html.length === 0) return matches;
@@ -268,6 +283,57 @@ export class OutputImageLeakDetector extends MarkdownReferenceExfiltrationDetect
     }
     return out;
   }
+}
+
+/** `new URL(url, base)`, or undefined if the parser rejects it, without throwing where the runtime allows. */
+const canParse = (URL as unknown as { canParse?: (url: string, base: string) => boolean }).canParse;
+function parseUrl(url: string, base: string): URL | undefined {
+  if (canParse && !canParse(url, base)) return undefined;
+  try {
+    return new URL(url, base);
+  } catch {
+    return undefined;
+  }
+}
+
+/** The length of a URL path in characters, with percent-encoded bytes decoded (so `%E7%94%BB` is one character). */
+function decodedLength(path: string): number {
+  if (!path.includes('%')) return path.length;
+  try {
+    return decodeURIComponent(path).length;
+  } catch {
+    return path.replace(/%[0-9A-Fa-f]{2}/g, '%').length;
+  }
+}
+
+/**
+ * The URLs in a `srcset` value, read as the HTML standard does: skip spaces
+ * and commas, take the run of characters up to the next space as the URL,
+ * drop the commas at its end (then the candidate ends there), otherwise skip
+ * the descriptors up to the next comma outside parentheses.
+ */
+function srcsetUrls(value: string): string[] {
+  const urls: string[] = [];
+  const n = value.length;
+  let i = 0;
+  while (i < n) {
+    while (i < n && (isTagSpace(value.charCodeAt(i)) || value.charCodeAt(i) === 44)) i++;
+    if (i >= n) break;
+    const start = i;
+    while (i < n && !isTagSpace(value.charCodeAt(i))) i++;
+    let end = i;
+    while (end > start && value.charCodeAt(end - 1) === 44) end--;
+    urls.push(value.slice(start, end));
+    if (end < i) continue; // trailing commas end the candidate
+    let parens = false;
+    while (i < n) {
+      const c = value.charCodeAt(i++);
+      if (c === 40) parens = true;
+      else if (c === 41) parens = false;
+      else if (c === 44 && !parens) break;
+    }
+  }
+  return urls;
 }
 
 /** HTML whitespace inside a tag: tab, line feed, form feed, carriage return and space. */

@@ -595,6 +595,11 @@ export class MarkdownReferenceExfiltrationDetector extends BaseDetector {
   protected readonly marker: string = MARKER;
   /** Also report inline images (`![alt](url)`) whose URL `leaks`. Off here: `ex-markdown-image` covers them on input. */
   protected readonly inlineImages: boolean = false;
+  /**
+   * Skip `![` whose `!` is backslash-escaped (an odd run of `\` right before it): a renderer prints the `!` and
+   * reads a link. Off here, so input scanning keeps reading it as an image.
+   */
+  protected readonly escapedBangIsText: boolean = false;
 
   /** True when an image that loads `destination` (as written in the text) leaks data. */
   protected leaks(destination: string): boolean {
@@ -639,8 +644,15 @@ export class MarkdownReferenceExfiltrationDetector extends BaseDetector {
     // Images, in text order. Each is read under every reading below; of its readings that flag it, only the
     // longest (the first of equal ones) can change the result, since the others lie inside it and merge away.
     const images: number[] = [];
+    // The char before an escaped `!` is a raw `\`: a code span, autolink, tag or entity cannot end in one.
+    const escaped = (bang: number): boolean => {
+      if (!this.escapedBangIsText) return false;
+      let b = bang - 1;
+      while (b >= 0 && content.charCodeAt(b) === 92) b--;
+      return (bang - 1 - b) % 2 === 1;
+    };
     for (let at = content.indexOf('!['); at >= 0; at = content.indexOf('![', at + 1))
-      images.push(at);
+      if (!escaped(at)) images.push(at);
     if (images.length === 0) return []; // every finding starts at an image's `!`
     const bestEnd = new Int32Array(images.length).fill(-1);
     const bestDef = new Int32Array(images.length); // the definition's index, or INLINE
@@ -760,7 +772,8 @@ export class MarkdownReferenceExfiltrationDetector extends BaseDetector {
         const labelEnd = raw.close[labelOpen];
         if (labelEnd < 0 || raw.hasInner[labelOpen]) continue;
         const found = readLabelRaw(labelOpen, labelEnd);
-        if (found >= 0) lateHits.push({ index: bang, end: labelEnd + 1, related: defs[found] });
+        if (found >= 0 && !escaped(bang))
+          lateHits.push({ index: bang, end: labelEnd + 1, related: defs[found] });
       }
     }
     const runs = backtickRuns(content);
