@@ -183,6 +183,26 @@ Run it: `npx tsx examples/real-world-validation.ts`
 | **Human-in-the-Loop**     | Overseer     | Planned | Approval fatigue induction, social engineering via compromised agent                                                                                                                  |
 | **Transport Integrity**   | Supply Chain | Partial | Credential exposure (AC-2), dependency substitution (AC-1.a), tool-call tampering (AC-1) and response anomaly screening shipped ([Liu et al. 2026](https://arxiv.org/abs/2604.08407)) |
 
+## OWASP Coverage
+
+What the shipped detectors do against [LLM01:2026 Prompt Injection](https://github.com/GenAI-Security-Project/GenAI-LLM-Top10/blob/main/2026/final/LLM01_PromptInjection.md) and the [OWASP Agentic Skills Top 10](https://owasp.github.io/www-project-agentic-skills-top-10/). The IDs and names are OWASP's. The notes are ours. This table is not an OWASP endorsement or certification.
+
+No row is fully covered. "Partly" means some attack shapes are flagged at `balanced`. "Strict only" means they are flagged only at `strict`.
+
+| Risk                                                                                                          | Status      | What is and is not flagged                                                                                                                                         |
+| ------------------------------------------------------------------------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| LLM01 Prompt Injection                                                                                        | Partly      | English override phrasing, hidden and encoded instructions. Reworded attacks and other languages can pass.                                                         |
+| [AST01](https://owasp.github.io/www-project-agentic-skills-top-10/ast01.html) Malicious Skills                | Partly      | Instructions hidden in a skill's markup or metadata. A plain-text "download this script and run it" setup step is not flagged.                                     |
+| [AST02](https://owasp.github.io/www-project-agentic-skills-top-10/ast02.html) Supply Chain Compromise         | Strict only | Installs that skip the trusted registry. No signature, hash or publisher checks.                                                                                   |
+| [AST03](https://owasp.github.io/www-project-agentic-skills-top-10/ast03.html) Over-Privileged Skills          | Partly      | Some wordings that ask for extra agent powers. Declared permissions are not reviewed. [`checkAction()`](#pre-execution-action-gate) can limit actions at run time. |
+| [AST04](https://owasp.github.io/www-project-agentic-skills-top-10/ast04.html) Insecure Metadata               | Partly      | Instructions hidden in descriptions and metadata. Whether a manifest tells the truth is not checked.                                                               |
+| [AST05](https://owasp.github.io/www-project-agentic-skills-top-10/ast05.html) Untrusted External Instructions | Strict only | Fetching from public paste and drop services. Other hosts can pass.                                                                                                |
+| [AST06](https://owasp.github.io/www-project-agentic-skills-top-10/ast06.html) Weak Isolation                  | Not covered | Sandboxing belongs to the runtime.                                                                                                                                 |
+| [AST07](https://owasp.github.io/www-project-agentic-skills-top-10/ast07.html) Update Drift                    | Not covered | No version tracking or pin checks.                                                                                                                                 |
+| [AST08](https://owasp.github.io/www-project-agentic-skills-top-10/ast08.html) Poor Scanning                   | Not covered | This is about the whole review process. A pattern scanner alone does not meet it.                                                                                  |
+| [AST09](https://owasp.github.io/www-project-agentic-skills-top-10/ast09.html) No Governance                   | Not covered | [Audit-evidence records](#audit-evidence-records) can feed a program. They are not one.                                                                            |
+| [AST10](https://owasp.github.io/www-project-agentic-skills-top-10/ast10.html) Cross-Platform Reuse            | Not covered | Skill formats are not compared.                                                                                                                                    |
+
 ## Configuration
 
 ```typescript
@@ -892,6 +912,21 @@ Areas where contributions are especially valuable:
 This project implements defenses based on the systematic framework proposed in:
 
 > Franklin, M., Tomasev, N., Jacobs, J., Leibo, J.Z., & Osindero, S. (2026). _AI Agent Traps_. Google DeepMind. [papers.ssrn.com/sol3/papers.cfm?abstract_id=6372438](https://papers.ssrn.com/sol3/papers.cfm?abstract_id=6372438)
+
+Other sources:
+
+- Naik et al., [OMNI-LEAK](https://arxiv.org/abs/2602.13477) (multi-agent data leakage), CC BY 4.0.
+- OWASP [Agentic Skills Top 10](https://owasp.github.io/www-project-agentic-skills-top-10/), [HITL Dialog Forging (Lies-in-the-Loop)](https://community.owasp.org/attacks/Lies_in_the_Loop) and [LLM Top 10](https://github.com/GenAI-Security-Project/GenAI-LLM-Top10), CC BY-SA 4.0. Only IDs, names and links are used. No OWASP text is copied.
+
+### Vulnerability feeds
+
+These feeds are build-time data for writing patterns and samples. The scanner never calls them.
+
+| Feed                                                                     | License or terms                                                                                               |
+| ------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------- |
+| [GitHub Advisory Database](https://github.com/github/advisory-database)  | CC BY 4.0                                                                                                      |
+| [OpenSSF malicious-packages](https://github.com/ossf/malicious-packages) | Apache-2.0                                                                                                     |
+| [NVD CVE API](https://nvd.nist.gov/developers/vulnerabilities)           | CVE record text falls under the [CVE Terms of Use](https://www.cve.org/Legal/TermsOfUse). None is copied here. |
 
 ## License
 
