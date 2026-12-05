@@ -478,6 +478,8 @@ A file path is always scanned regardless of extension; a directory path recurses
 
 Missing paths are reported to stderr and skipped when other inputs remain. If skipping leaves no files to scan, the CLI exits `2`. Pass `--strict-missing` to exit `2` if any path is missing. Pass `-` to scan text from stdin.
 
+Text output and stderr messages escape untrusted filenames, evidence and error text. Control and bidirectional characters appear as JSON-style escapes such as `\n` or `\u001b`. One character of `::`, `##[` and `##vso[` is escaped so CI does not read a workflow command. JSON and SARIF output keep the original strings.
+
 With `--ml` alone, a missing classifier prints a warning on stderr and the scan runs with regex detectors only. A degraded scan (a detector threw) counts as a failure and exits `1` unless `--fail-on none`.
 
 Exit codes: `0` clean, `1` threat(s) at/above `--fail-on` or a degraded scan, `2` usage/IO error or `--require-ml` could not load the classifier.
