@@ -79,7 +79,7 @@ if (!verdict.admissible) throw new ActionBlockedError(verdict.reason);
 
 Strictness controls the confidence threshold for reporting threats:
 
-- Permissive (threshold 0.7): 91.1% detection, 0.0% false positives — only high-confidence threats, fewer alerts
+- Permissive (threshold 0.7): 91.2% detection, 0.0% false positives — only high-confidence threats, fewer alerts
 - Balanced (threshold 0.5): 94.7% detection, 0.0% false positives — recommended default
 - Strict (threshold 0.3): 99.4% detection, 0.0% false positives — maximum coverage, catches subtle attacks
 
@@ -91,6 +91,7 @@ Includes 14 adversarial samples from 2025-2026 real-world incidents (MCP tool po
 - GitHub: https://github.com/stylusnexus/agent-armor
 - npm: https://www.npmjs.com/package/@stylusnexus/agentarmor
 - ML package: https://www.npmjs.com/package/@stylusnexus/agentarmor-ml
+- OWASP coverage (what is and is not covered): https://github.com/stylusnexus/agent-armor#owasp-coverage
 - Taxonomy paper: https://papers.ssrn.com/sol3/papers.cfm?abstract_id=6372438
 
 ## License
