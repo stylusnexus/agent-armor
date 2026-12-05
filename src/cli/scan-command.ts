@@ -2,6 +2,7 @@ import { readFileSync, statSync } from 'node:fs';
 import { AgentArmor } from '../agent-armor';
 import type { ScanCliOptions } from './args';
 import { discoverFiles } from './discover-files';
+import { escapeText } from './escape';
 import {
   formatText,
   formatJson,
@@ -38,16 +39,20 @@ export async function runScan(
         }
       });
     if (options.strictMissing && missing.length > 0) {
-      return { output: '', error: `Missing path(s): ${missing.join(', ')}`, exitCode: 2 };
+      return {
+        output: '',
+        error: `Missing path(s): ${escapeText(missing.join(', '))}`,
+        exitCode: 2,
+      };
     }
     files = discoverFiles(paths, options.include);
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
-    return { output: '', error: `Error reading paths: ${message}`, exitCode: 2 };
+    return { output: '', error: `Error reading paths: ${escapeText(message)}`, exitCode: 2 };
   }
 
   if (missing.length > 0) {
-    console.error(`Skipping missing path(s): ${missing.join(', ')}`);
+    console.error(`Skipping missing path(s): ${escapeText(missing.join(', '))}`);
   }
   const scanStdin = options.paths.includes('-');
   if (files.length === 0 && !scanStdin) {
@@ -58,9 +63,12 @@ export async function runScan(
     return { output: '', error: message, exitCode: 2 };
   }
 
+  // Library diagnostics can quote paths or error text, so escape them too.
+  const warn = ({ message }: { message: string }) => console.warn(escapeText(message));
+  const config = { strictness: options.strictness, on: { warn, error: warn } };
   const armor = options.ml
-    ? await AgentArmor.create({ strictness: options.strictness, ml: { enabled: true } })
-    : AgentArmor.regexOnly({ strictness: options.strictness });
+    ? await AgentArmor.create({ ...config, ml: { enabled: true } })
+    : AgentArmor.regexOnly(config);
 
   if (options.ml && !armor.mlActive) {
     if (options.requireMl) {
@@ -88,7 +96,11 @@ export async function runScan(
       content = readFileSync(file, 'utf8');
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
-      return { output: '', error: `Error reading ${file}: ${message}`, exitCode: 2 };
+      return {
+        output: '',
+        error: `Error reading ${escapeText(file)}: ${escapeText(message)}`,
+        exitCode: 2,
+      };
     }
     inputs.push({ file, content });
   }

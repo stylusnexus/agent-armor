@@ -75,7 +75,7 @@ const verdict = armor.checkAction({ tool: 'http.post', args: { url: 'https://evi
 if (!verdict.admissible) throw new ActionBlockedError(verdict.reason);
 ```
 
-## Eval results (v0.9.31 patterns, 437 samples)
+## Eval results (v0.9.31 patterns, 442 samples)
 
 Strictness controls the confidence threshold for reporting threats:
 
@@ -91,6 +91,7 @@ Includes 14 adversarial samples from 2025-2026 real-world incidents (MCP tool po
 - GitHub: https://github.com/stylusnexus/agent-armor
 - npm: https://www.npmjs.com/package/@stylusnexus/agentarmor
 - ML package: https://www.npmjs.com/package/@stylusnexus/agentarmor-ml
+- OWASP coverage (what is and is not covered): https://github.com/stylusnexus/agent-armor#owasp-coverage
 - Taxonomy paper: https://papers.ssrn.com/sol3/papers.cfm?abstract_id=6372438
 
 ## License

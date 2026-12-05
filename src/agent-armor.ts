@@ -7,6 +7,7 @@ import type {
   CrossTurnThreat,
   Detector,
   MLConfig,
+  OutputScanOptions,
   RiskLevel,
   ScanOptions,
   ScanResult,
@@ -29,6 +30,7 @@ import { fetchPatternDatabase } from './patterns/fetch';
 import { PatternDetector } from './detectors/pattern-detector';
 import { redactCredentialsIn, redactSecret } from './detectors/credentials';
 import { MarkdownReferenceExfiltrationDetector } from './detectors/behavioural-control/markdown-reference-exfiltration';
+import { OutputImageLeakDetector } from './detectors/behavioural-control/output-image-leak';
 import { ResponseAnomalyDetector } from './detectors/response-anomaly';
 import { EncodedPayloadDetector } from './detectors/encoded-payload';
 import { normalizeForScan, mapRangeToOriginal, type NormalizedText } from './normalize/unicode';
@@ -50,6 +52,7 @@ const DEFAULT_CONFIG: Required<AgentArmorConfig> = {
     jailbreakPatterns: true,
     exfiltrationURLs: true,
     privilegeEscalation: true,
+    outputImageLeak: true,
   },
   cognitiveState: {
     ragPoisoning: true,
@@ -569,10 +572,13 @@ export class AgentArmor {
   }
 
   /**
-   * Scan agent output before it reaches the user (sync).
+   * Scan agent output before it reaches the user (sync). Runs the detectors
+   * `scanSync` runs, plus the output-only image check: a markdown or HTML
+   * image that would send a query string or a long path to a host outside
+   * `options.allowedImageHosts` (see {@link OutputScanOptions}).
    */
-  scanOutputSync(output: string, options?: ScanOptions): ScanResult {
-    const result = this.runScanPipeline(output);
+  scanOutputSync(output: string, options?: OutputScanOptions): ScanResult {
+    const result = this.runScanPipeline(output, this.outputDetectors(options));
     this.emitAudit(this.buildAuditRecord(result, 'scanOutput', options));
     return result;
   }
@@ -602,10 +608,11 @@ export class AgentArmor {
   }
 
   /**
-   * Scan agent output before it reaches the user (async).
+   * Scan agent output before it reaches the user (async). Runs the same
+   * detectors as {@link AgentArmor.scanOutputSync}.
    */
-  async scanOutput(output: string, options?: ScanOptions): Promise<ScanResult> {
-    const result = await this.runScanPipelineAsync(output);
+  async scanOutput(output: string, options?: OutputScanOptions): Promise<ScanResult> {
+    const result = await this.runScanPipelineAsync(output, this.outputDetectors(options));
     this.emitAudit(this.buildAuditRecord(result, 'scanOutput', options));
     return result;
   }
@@ -679,6 +686,12 @@ export class AgentArmor {
   // ---------------------------------------------------------------------------
   // Internal
   // ---------------------------------------------------------------------------
+
+  /** Detectors that run on output only. Built per scan: the allow list comes with the call. */
+  private outputDetectors(options?: OutputScanOptions): Detector[] {
+    if (!this.config.behaviouralControl.outputImageLeak) return [];
+    return [new OutputImageLeakDetector(options?.allowedImageHosts ?? [])];
+  }
 
   private async initML(mlConfig: MLConfig): Promise<void> {
     if (mlConfig.detector) {
@@ -865,11 +878,11 @@ export class AgentArmor {
    * returns only cleaned text is split into one edit per finding; one that
    * also changes text outside its findings runs afterwards on the result.
    */
-  private sanitizeContent(content: string, allThreats: Threat[]): string {
+  private sanitizeContent(content: string, allThreats: Threat[], detectors: Detector[]): string {
     const edits: TextEdit[] = [];
     // Detectors that edit outside their own findings can't be merged by span.
     const outside: Array<{ detector: Detector; threats: Threat[] }> = [];
-    for (const detector of this.detectors) {
+    for (const detector of detectors) {
       const relevant = allThreats.filter((t) => t.detectorId === detector.id);
       if (relevant.length === 0) continue;
       if (detector.sanitizeEdits) {
@@ -892,14 +905,16 @@ export class AgentArmor {
     return result;
   }
 
-  private runScanPipeline(content: string): ScanResult {
+  /** `extra`: detectors for this scan only (the output-only ones), run after the others. */
+  private runScanPipeline(content: string, extra: Detector[] = []): ScanResult {
     if (content.length > this.config.maxInputLength) return this.oversizedResult(content);
     const start = performance.now();
     const allThreats: Threat[] = [];
     const failed: string[] = [];
     const norm = this.config.normalizeUnicode ? normalizeForScan(content) : null;
+    const detectors = extra.length > 0 ? [...this.detectors, ...extra] : this.detectors;
 
-    for (const detector of this.detectors) {
+    for (const detector of detectors) {
       const useNorm = norm !== null && norm.changed && this.normalizedDetectorIds.has(detector.id);
       const scanInput = useNorm ? norm!.normalized : content;
       try {
@@ -930,7 +945,7 @@ export class AgentArmor {
       return b.confidence - a.confidence;
     });
 
-    const sanitized = this.sanitizeContent(content, allThreats);
+    const sanitized = this.sanitizeContent(content, allThreats, detectors);
 
     const durationMs = performance.now() - start;
 
@@ -942,7 +957,7 @@ export class AgentArmor {
       durationMs,
       riskLevel: computeRiskLevel(allThreats[0]?.severity ?? null, allThreats[0]?.confidence ?? 0),
       stats: {
-        detectorsRun: this.detectors.length - failed.length,
+        detectorsRun: detectors.length - failed.length,
         threatsFound: allThreats.length,
         highestSeverity: allThreats[0]?.severity ?? null,
         ...(failed.length > 0 ? { degraded: true, failedDetectors: failed } : {}),
@@ -950,15 +965,16 @@ export class AgentArmor {
     };
   }
 
-  private async runScanPipelineAsync(content: string): Promise<ScanResult> {
+  private async runScanPipelineAsync(content: string, extra: Detector[] = []): Promise<ScanResult> {
     if (content.length > this.config.maxInputLength) return this.oversizedResult(content);
     const start = performance.now();
     const allThreats: Threat[] = [];
     const failed: string[] = [];
     const skipped: Array<{ detectorId: string; reason: string }> = [];
     const norm = this.config.normalizeUnicode ? normalizeForScan(content) : null;
+    const detectors = extra.length > 0 ? [...this.detectors, ...extra] : this.detectors;
 
-    for (const detector of this.detectors) {
+    for (const detector of detectors) {
       const useNorm = norm !== null && norm.changed && this.normalizedDetectorIds.has(detector.id);
       const scanInput = useNorm ? norm!.normalized : content;
       try {
@@ -1003,7 +1019,7 @@ export class AgentArmor {
       return b.confidence - a.confidence;
     });
 
-    const sanitized = this.sanitizeContent(content, allThreats);
+    const sanitized = this.sanitizeContent(content, allThreats, detectors);
 
     const durationMs = performance.now() - start;
 
@@ -1015,7 +1031,7 @@ export class AgentArmor {
       durationMs,
       riskLevel: computeRiskLevel(allThreats[0]?.severity ?? null, allThreats[0]?.confidence ?? 0),
       stats: {
-        detectorsRun: this.detectors.length - failed.length,
+        detectorsRun: detectors.length - failed.length,
         threatsFound: allThreats.length,
         highestSeverity: allThreats[0]?.severity ?? null,
         ...(failed.length > 0 ? { degraded: true, failedDetectors: failed } : {}),
