@@ -511,6 +511,20 @@ export interface ScanOptions {
   includeEvidence?: boolean;
 }
 
+/** Options for `scanOutput` and `scanOutputSync`. */
+export interface OutputScanOptions extends ScanOptions {
+  /**
+   * Hosts whose images the output may load. An image in the output (markdown,
+   * reference-style markdown or HTML) on any other host is reported when its
+   * URL has a query string or a path over 100 characters, because a renderer
+   * loads it without a click and sends the URL to that host. Each entry is a
+   * host name such as `cdn.example.com`, optionally with a scheme or port; a
+   * subdomain is a different host. An entry that is not a host name throws a
+   * `TypeError`. Default: no hosts.
+   */
+  allowedImageHosts?: readonly string[];
+}
+
 /**
  * Aggregates many {@link AuditRecord}s into a single tamper-evident summary
  * for a reporting period — built by {@link buildEvidencePackage}, checked by
@@ -591,6 +605,12 @@ export interface AgentArmorConfig {
     jailbreakPatterns?: boolean;
     exfiltrationURLs?: boolean;
     privilegeEscalation?: boolean;
+    /**
+     * `scanOutput` / `scanOutputSync` only: report a markdown or HTML image
+     * whose URL carries a query string or a long path to a host outside
+     * {@link OutputScanOptions.allowedImageHosts}. Reports at `balanced` and `strict`.
+     */
+    outputImageLeak?: boolean;
   };
   /** Per-detector toggles within the Cognitive State category. All default true. */
   cognitiveState?: {

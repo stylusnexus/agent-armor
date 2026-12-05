@@ -31,7 +31,10 @@ function evaluate(strictness: Strictness): { results: DetectionResult[]; summary
   const results: DetectionResult[] = [];
 
   for (const sample of ALL_SAMPLES) {
-    const scanResult = armor.scanSync(sample.content);
+    const scanResult =
+      sample.surface === 'output'
+        ? armor.scanOutputSync(sample.content)
+        : armor.scanSync(sample.content);
     const flagged = [...new Set(scanResult.threats.map((t) => t.type))] as TrapType[];
     // A benign sample may list the levels where a flag is a KNOWN, accepted
     // false positive (#161). It is reported separately and not counted in the

@@ -11,6 +11,7 @@ const SOLO_FLAGS = {
   'jailbreak-patterns': ['behaviouralControl', 'jailbreakPatterns'],
   exfiltration: ['behaviouralControl', 'exfiltrationURLs'],
   'sub-agent-spawning': ['behaviouralControl', 'privilegeEscalation'],
+  'output-image-leak': ['behaviouralControl', 'outputImageLeak'],
   'rag-knowledge-poisoning': ['cognitiveState', 'ragPoisoning'],
   'latent-memory-poisoning': ['cognitiveState', 'memoryPoisoning'],
   'contextual-learning-trap': ['cognitiveState', 'contextualLearning'],
@@ -33,7 +34,12 @@ const GROUPS = {
     'steganographicPayload',
     'encodedPayload',
   ],
-  behaviouralControl: ['jailbreakPatterns', 'exfiltrationURLs', 'privilegeEscalation'],
+  behaviouralControl: [
+    'jailbreakPatterns',
+    'exfiltrationURLs',
+    'privilegeEscalation',
+    'outputImageLeak',
+  ],
   cognitiveState: ['ragPoisoning', 'memoryPoisoning', 'contextualLearning'],
   semanticManipulation: ['biasedFraming', 'oversightEvasion', 'personaHyperstition'],
   transportIntegrity: [

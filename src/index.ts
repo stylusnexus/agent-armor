@@ -48,6 +48,7 @@ export type {
   MLDownloadConfig,
   ModelErrorCode,
   RiskLevel,
+  OutputScanOptions,
   ScanOptions,
   ScanResult,
   SessionConfig,
