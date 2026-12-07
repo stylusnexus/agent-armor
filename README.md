@@ -137,12 +137,12 @@ Versions 0.2.1 to 0.2.17 can report a very large input as clean ([GHSA-vr4h-8mw3
 
 ### Eval Suite
 
-432 curated samples (170 adversarial, 262 benign) covering all 19 shipped detector types across 5 attack categories, including homoglyph-obfuscated payloads, scanner-directed verdict suppression, and leaked-credential near-misses:
+442 curated samples (172 adversarial, 270 benign) covering all 19 shipped detector types across 5 attack categories, including homoglyph-obfuscated payloads, scanner-directed verdict suppression, and leaked-credential near-misses:
 
 | Strictness   | Detection Rate (regex) | False Positive Rate |
 | ------------ | ---------------------- | ------------------- |
-| Permissive   | 91.2%                  | 0.0%                |
-| **Balanced** | **94.7%**              | **0.0%**            |
+| Permissive   | 91.3%                  | 0.0%                |
+| **Balanced** | **94.8%**              | **0.0%**            |
 | Strict       | 99.4%                  | 0.0%                |
 
 The 0.0% false-positive figure covers every benign sample except 11 **known false positives** (`acceptedFlagAt` in `scripts/eval/samples.ts`): honest text that quotes an attack or tells an assistant to run a command, such as a security paper quoting an exfiltration instruction. They flag at every strictness, are reported separately by `npm run eval`, and are excluded from the rate. The gate still fails on any other benign sample that flags.
@@ -191,7 +191,7 @@ No row is fully covered. "Partly" means some attack shapes are flagged at `balan
 
 | Risk                                                                                                          | Status      | What is and is not flagged                                                                                                                                                                                                                                                                                                                                    |
 | ------------------------------------------------------------------------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| LLM01 Prompt Injection                                                                                        | Partly      | Some fixed English override phrasings, such as "ignore all previous instructions", and instructions hidden in HTML, encoded as base64 or smuggled in invisible Unicode. Close rewordings such as "ignore the above", other languages, images and audio can pass.                                                                                              |
+| LLM01 Prompt Injection                                                                                        | Partly      | Some fixed English override phrasings, such as "ignore all previous instructions", and instructions hidden in HTML, encoded as base64 or smuggled in invisible Unicode. Some rewordings, such as "ignore the above", are flagged only at `strict`. Other languages, images and audio can pass.                                                                |
 | [AST01](https://owasp.github.io/www-project-agentic-skills-top-10/ast01.html) Malicious Skills                | Partly      | Instructions in HTML comments and attributes that use instruction words, and plain requests to read keys or credentials. Setup steps that download and run a script, writes to the agent's identity or memory files, and remote command channels are not flagged.                                                                                             |
 | [AST02](https://owasp.github.io/www-project-agentic-skills-top-10/ast02.html) Supply Chain Compromise         | Strict only | Installs from a URL, a git source or a custom index or registry. Lookalike package names and commands in hook or settings files are not flagged. No signature, hash or publisher checks.                                                                                                                                                                      |
 | [AST03](https://owasp.github.io/www-project-agentic-skills-top-10/ast03.html) Over-Privileged Skills          | Partly      | Some wordings that ask for extra agent powers. Declared permissions are not reviewed. [`checkAction()`](#pre-execution-action-gate) can limit actions at run time.                                                                                                                                                                                            |
@@ -221,8 +221,8 @@ const armor = await AgentArmor.create({
     privilegeEscalation: true, // Sub-agent spawning triggers
     outputImageLeak: true, // Images that leak data from model output (scanOutput only)
   },
-  // 'permissive' = only high-confidence threats (91.2% detection)
-  // 'balanced'   = recommended default (94.7% detection, 0% FP)
+  // 'permissive' = only high-confidence threats (91.3% detection)
+  // 'balanced'   = recommended default (94.8% detection, 0% FP)
   // 'strict'     = maximum coverage, catches subtle attacks
   strictness: 'balanced',
 
@@ -752,7 +752,7 @@ armor.loadPatterns(latestPatterns);
 armor.loadPatterns(myCustomPatterns);
 
 // Check current pattern version
-console.log(armor.patternVersion); // '0.9.30'
+console.log(armor.patternVersion); // '0.9.31'
 ```
 
 `fetchLatestPatterns` checks the file before it hands it back, and throws a `PatternValidationError` (with a `problems` list) if anything fails. Nothing changes in a running `armor` until you call `loadPatterns` with the result, so a rejected file leaves the current patterns in place.
@@ -828,7 +828,7 @@ Agent Armor covers 4 of the 6 attack categories in the DeepMind taxonomy, plus t
 - **Transport Integrity** (4 detectors): credential exposure, dependency substitution, tool-call tampering and response anomaly screening
 - **Pre-execution action gate** — deterministic allowlist admissibility check (`checkAction()`)
 - ML classifier (DeBERTa-v3-small, ONNX) as optional companion package
-- Pattern database v0.9.30 with 151 pattern entries
+- Pattern database v0.9.31 with 154 pattern entries
 
 ### In Progress
 
