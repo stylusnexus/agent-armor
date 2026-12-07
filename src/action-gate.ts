@@ -216,7 +216,13 @@ export function evaluateAction(req: ActionRequest, rules: ActionRule[]): ActionV
     };
   }
 
-  const args = req.args ?? {};
+  const args = req.args === undefined ? {} : req.args;
+  if (args === null || typeof args !== 'object' || Array.isArray(args)) {
+    return {
+      admissible: false,
+      reason: `Tool "${req.tool}" requires args to be an object when supplied.`,
+    };
+  }
   let lastReason = `Tool "${req.tool}" did not satisfy any matching rule.`;
   for (const rule of candidates) {
     const result = ruleAdmits(rule, args);

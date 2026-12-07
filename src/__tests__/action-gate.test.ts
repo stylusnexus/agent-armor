@@ -47,6 +47,16 @@ describe('action gate / checkAction (#57)', () => {
   });
 
   describe('host constraint', () => {
+    it.each([null, 'arguments', 1, false, []])(
+      'returns a denial for non-object args (%j)',
+      (args) => {
+        const request = JSON.parse(JSON.stringify({ tool: 'http.get', args }));
+        const verdict = armor.checkAction(request);
+        expect(verdict.admissible).toBe(false);
+        expect(verdict.reason).toContain('requires args to be an object');
+      },
+    );
+
     it('admits an allowed exact host', () => {
       const v = armor.checkAction({
         tool: 'http.get',
