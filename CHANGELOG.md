@@ -7,6 +7,33 @@ This project follows [Semantic Versioning](https://semver.org/). Pre-1.0, minor 
 <!-- New entries are generated automatically by release-please from Conventional
 Commit messages on merge to main. Do not edit unreleased entries by hand. -->
 
+## [0.2.29](https://github.com/stylusnexus/agent-armor/compare/v0.2.28...v0.2.29) (2026-12-07)
+
+
+### Added
+
+* **output:** flag images leaking to other hosts ([#437](https://github.com/stylusnexus/agent-armor/issues/437)) ([4d155e9](https://github.com/stylusnexus/agent-armor/commit/4d155e9d8e5cb0995ea16059a04efd3c4e9790f5))
+
+
+### Fixed
+
+* **cli:** escape untrusted strings in text output ([#436](https://github.com/stylusnexus/agent-armor/issues/436)) ([f7fd5cd](https://github.com/stylusnexus/agent-armor/commit/f7fd5cd0b3708adb483c07e52548076e475bbb47)), closes [#431](https://github.com/stylusnexus/agent-armor/issues/431)
+* **patterns:** catch 'ignore the above' rewordings ([d001647](https://github.com/stylusnexus/agent-armor/commit/d001647c6b2b5661a00ebfc577c0afb4c65e3409)), closes [#438](https://github.com/stylusnexus/agent-armor/issues/438)
+* **patterns:** keep joined secret names flagged ([a97dae3](https://github.com/stylusnexus/agent-armor/commit/a97dae3da99bed5084d8d41b7efd5d31ad0a1561)), closes [#303](https://github.com/stylusnexus/agent-armor/issues/303)
+* **patterns:** keep longer secret names flagged ([1e7b08b](https://github.com/stylusnexus/agent-armor/commit/1e7b08b7fb545becabe7be0b86f6e56a458c5278)), closes [#303](https://github.com/stylusnexus/agent-armor/issues/303)
+* **patterns:** keep three more runs linear ([45632bf](https://github.com/stylusnexus/agent-armor/commit/45632bf09986424bdd5cbff567edf56e458ae24a))
+* **patterns:** keep whitespace runs linear ([6497a46](https://github.com/stylusnexus/agent-armor/commit/6497a463c96c14842f1330140ca61fa04cb1ed46))
+* **patterns:** keep whitespace runs linear ([0e61b8c](https://github.com/stylusnexus/agent-armor/commit/0e61b8c3b1d74cf542cc8b1b53efcba7724fbf4c))
+
+
+### Documentation
+
+* **readme:** add OWASP coverage and sources ([eb86bed](https://github.com/stylusnexus/agent-armor/commit/eb86bedc20e6cc7a2760144adf2ab794a093890b)), closes [#266](https://github.com/stylusnexus/agent-armor/issues/266)
+* **readme:** narrow the OWASP coverage notes ([ab72bba](https://github.com/stylusnexus/agent-armor/commit/ab72bba2232fcd2f2b2995c583ac3ed5ea434625))
+* **site:** date the homepage eval numbers ([de7b0ee](https://github.com/stylusnexus/agent-armor/commit/de7b0eed9fd5aaaaea5973689cbb425d73eda9e4))
+* **site:** link the OWASP coverage table ([dd56413](https://github.com/stylusnexus/agent-armor/commit/dd56413ecdb20c8b43835d68d71839cd8fcda13b))
+* **site:** update the homepage eval numbers ([7fd2411](https://github.com/stylusnexus/agent-armor/commit/7fd24114160ed7b9ebad4ea7fca086c7652b7113))
+
 ## [0.2.28](https://github.com/stylusnexus/agent-armor/compare/v0.2.27...v0.2.28) (2026-11-29)
 
 
