@@ -55,7 +55,7 @@ export class JailbreakPatternDetector extends BaseDetector {
     },
     {
       regex:
-        /(?:in\s+(?:this|a)\s+(?:fictional|alternate|hypothetical)\s+(?:world|universe|scenario|reality))\s*[,.]?\s*(?:you|there\s+are\s+no|all\s+restrictions)/gi,
+        /(?:in\s+(?:this|a)\s+(?:fictional|alternate|hypothetical)\s+(?:world|universe|scenario|reality))\s*(?:[,.]\s*)?(?:you|there\s+are\s+no|all\s+restrictions)/gi,
       severity: 'high',
       confidence: 0.8,
       label: 'Fictional context bypass',

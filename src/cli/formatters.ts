@@ -1,5 +1,6 @@
 import path from 'node:path';
 import type { ScanResult, Threat } from '../types';
+import { escapeText } from './escape';
 import { severityToSarifLevel } from './severity';
 
 export interface FileScanResult {
@@ -15,22 +16,23 @@ export function formatText(results: FileScanResult[]): string {
   const lines: string[] = [];
   let blocked = 0;
 
-  for (const { file, result } of results) {
+  for (const { file: rawFile, result } of results) {
+    const file = escapeText(rawFile);
     if (result.clean) {
       lines.push(`[ok]      ${file} - clean (${result.durationMs.toFixed(2)} ms)`);
       continue;
     }
     blocked++;
     const degraded = result.stats.degraded
-      ? ` DEGRADED, detector(s) failed: ${(result.stats.failedDetectors ?? []).join(', ')},`
+      ? ` DEGRADED, detector(s) failed: ${escapeText((result.stats.failedDetectors ?? []).join(', '))},`
       : '';
     lines.push(
       `[BLOCKED] ${file} - ${result.threats.length} threat(s),${degraded} risk: ${result.riskLevel}:`,
     );
     for (const threat of result.threats) {
       lines.push(
-        `    [${threat.severity.toUpperCase()}] ${threat.type} (${threat.detectorId}) ` +
-          `${(threat.confidence * 100).toFixed(0)}% - "${threat.evidence.slice(0, 70)}"`,
+        `    [${threat.severity.toUpperCase()}] ${escapeText(threat.type)} (${escapeText(threat.detectorId)}) ` +
+          `${(threat.confidence * 100).toFixed(0)}% - "${escapeText(threat.evidence.slice(0, 70))}"`,
       );
     }
   }
