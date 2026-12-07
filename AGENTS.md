@@ -55,6 +55,13 @@ The ML companion package is in `packages/ml/` with its own `npm run build|test|t
 - Do not publish to npm by hand: merging the release PR publishes through CI.
 - `site/api/` is checked in CI (`docs-api`). If it goes stale, apply the diff from the failed job's log rather than regenerating on macOS (output differs from CI).
 
+### Stacking fixes
+
+- Stack ready, independently tested fixes by default. Start each issue on its own branch from `dev` and keep its changes in distinct commits. When two or more fixes are ready to review together, combine their branches on a fresh `fix/<first-issue>-stacked-fixes` branch from current `dev` and open one PR against `dev`.
+- List each issue, its changes, and its verification in the stack PR. Use `Fixes #123` on a separate line for each issue the stack fully resolves. Run the combined checks locally and verify the required CI checks and approvals on the exact head to be merged.
+- Give a change its own PR when it needs separate review, depends on an unresolved decision, or would make a failing check hard to trace. Link any superseded PRs to the stack PR once it is open.
+- Promote `dev` to `main` when the included changes are ready and the release gates pass. A promotion may include any number of PRs, including one. List the included PRs in the promotion body.
+
 ## Docs
 
 When a feature or option changes, update `README.md` and the relevant docs in the same PR. Keep eval counts in the README in sync (`npm run check:docs`).
