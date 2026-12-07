@@ -1,5 +1,6 @@
 import { parseScanArgs, CliUsageError } from './cli/args';
 import { runScan } from './cli/scan-command';
+import { escapeText } from './cli/escape';
 import { DEFAULT_INCLUDE_EXTENSIONS } from './cli/discover-files';
 
 const HELP = `agentarmor — scan files for AI agent traps
@@ -41,7 +42,7 @@ export async function runCli(argv: string[]): Promise<number> {
   const [command, ...rest] = argv;
 
   if (command !== 'scan') {
-    console.error(`Unknown command: ${command}\n`);
+    console.error(`Unknown command: ${escapeText(command)}\n`);
     console.log(HELP);
     return 2;
   }
@@ -54,12 +55,12 @@ export async function runCli(argv: string[]): Promise<number> {
     return exitCode;
   } catch (err) {
     if (err instanceof CliUsageError) {
-      console.error(`Error: ${err.message}\n`);
+      console.error(`Error: ${escapeText(err.message)}\n`);
       console.log(HELP);
       return 2;
     }
     const message = err instanceof Error ? err.message : String(err);
-    console.error(`Unexpected error: ${message}`);
+    console.error(`Unexpected error: ${escapeText(message)}`);
     return 2;
   }
 }
