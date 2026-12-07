@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { isDeepStrictEqual } from 'node:util';
 import type { AuditRecord, EvidencePackage } from './types';
 
 /** sha256 over the records in their given order — matches AuditThreatSummary.evidenceHash's format. */
@@ -60,8 +61,12 @@ export function verifyEvidencePackage(records: AuditRecord[], pkg: EvidencePacka
     periodEnd: pkg.periodEnd,
   });
   return (
+    rebuilt.schemaVersion === pkg.schemaVersion &&
     rebuilt.packageDigest === pkg.packageDigest &&
     rebuilt.recordCount === pkg.recordCount &&
-    JSON.stringify(rebuilt.decisionCounts) === JSON.stringify(pkg.decisionCounts)
+    JSON.stringify(rebuilt.decisionCounts) === JSON.stringify(pkg.decisionCounts) &&
+    isDeepStrictEqual(rebuilt.detectorVersions, pkg.detectorVersions) &&
+    isDeepStrictEqual(rebuilt.exceptionRecordIds, pkg.exceptionRecordIds) &&
+    rebuilt.rawContentStored === pkg.rawContentStored
   );
 }
