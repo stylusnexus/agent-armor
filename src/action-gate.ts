@@ -27,11 +27,12 @@ function normalizeHost(host: string): string {
   return host.toLowerCase().replace(/\.$/, '');
 }
 
-/** Host implied by `args.url` (the field the tool actually fetches), or null. */
-function hostFromUrl(args: Record<string, unknown>): string | null {
-  if (typeof args.url !== 'string') return null;
+/** Host implied by an absolute HTTP(S) URL, or null for invalid input. */
+function hostFromUrl(value: unknown): string | null {
+  if (typeof value !== 'string' || !/^https?:\/\/[^/\\\s]/i.test(value)) return null;
   try {
-    return normalizeHost(new URL(args.url).hostname);
+    const host = normalizeHost(new URL(value).hostname);
+    return host || null;
   } catch {
     return null;
   }
@@ -123,7 +124,13 @@ function ruleAdmits(
   args: Record<string, unknown>,
 ): { ok: true } | { ok: false; reason: string } {
   if (rule.hosts) {
-    const urlHost = hostFromUrl(args);
+    const urlHost = hostFromUrl(args.url);
+    if ('url' in args && urlHost === null) {
+      return {
+        ok: false,
+        reason: `Tool "${rule.tool}" requires args.url to be a valid absolute HTTP(S) URL when supplied.`,
+      };
+    }
     const argHost = hostFromArg(args);
     // If both are present and disagree, the request is ambiguous about what it
     // will actually contact — deny rather than trust the weaker signal.

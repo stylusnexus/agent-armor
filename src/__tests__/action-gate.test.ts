@@ -86,6 +86,18 @@ describe('action gate / checkAction (#57)', () => {
       expect(v.admissible).toBe(true);
     });
 
+    it.each([null, undefined, '', '/status', 'ftp://api.internal.example.com/status'])(
+      'denies a supplied URL that is not absolute HTTP(S) (%j)',
+      (url) => {
+        const verdict = armor.checkAction({
+          tool: 'http.get',
+          args: { url, host: 'api.internal.example.com' },
+        });
+        expect(verdict.admissible).toBe(false);
+        expect(verdict.reason).toContain('absolute HTTP(S) URL');
+      },
+    );
+
     it('prefers the url host and denies when args.host disagrees with it (C1)', () => {
       // args.host names an allowed host, but the url targets an evil one.
       const v = armor.checkAction({
