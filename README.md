@@ -581,8 +581,10 @@ Aggregate a batch of records (e.g. read from a JSONL sink) into a tamper-evident
 import { buildEvidencePackage, verifyEvidencePackage } from '@stylusnexus/agentarmor';
 
 const pkg = buildEvidencePackage(records, { periodStart, periodEnd });
-verifyEvidencePackage(records, pkg); // false if any record was edited/added/removed/reordered since
+verifyEvidencePackage(records, pkg);
 ```
+
+Verification checks the schema version, record digest, and summary fields derived from the records. Reporting period dates come from the caller and require independent validation.
 
 See `examples/audit-logging.ts` and `examples/audit-evidence-package.ts` for full working examples.
 
