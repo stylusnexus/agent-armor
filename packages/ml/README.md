@@ -82,6 +82,8 @@ const armor = await AgentArmor.create({
 
 Every retrain release must update the pinned checksums in `packages/ml/src/constants.ts`; changing a custom model does not require a tokenization-code change.
 
+The publishing helper requires a fresh Hugging Face revision for each model release.
+
 ### `AGENTARMOR_MODEL_DIR`
 
 When `ml.enabled` is set and `modelDir` isn't, the package reads the model directory from `AGENTARMOR_MODEL_DIR`. Use it for an offline or pre-downloaded copy of the **pinned** model release, for example one fetched with `agentarmor-ml download --dir`.

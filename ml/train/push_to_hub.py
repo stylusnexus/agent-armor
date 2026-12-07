@@ -8,8 +8,8 @@ model against a SHA-256 baked into each version, so replacing files in place
 breaks every installed version.
 
 Usage:
-    KMP_DUPLICATE_LIB_OK=TRUE python3 -m ml.train.push_to_hub --revision v2
-    KMP_DUPLICATE_LIB_OK=TRUE python3 -m ml.train.push_to_hub --revision v2 --dry-run
+    KMP_DUPLICATE_LIB_OK=TRUE python3 -m ml.train.push_to_hub --revision "$NEW_REVISION"
+    KMP_DUPLICATE_LIB_OK=TRUE python3 -m ml.train.push_to_hub --revision "$NEW_REVISION" --dry-run
 
 --dry-run builds the model card and lists what would be uploaded; it does not
 contact Hugging Face.
@@ -31,6 +31,8 @@ ROOT = Path(__file__).resolve().parent.parent.parent
 ONNX_DIR = ROOT / "ml" / "train" / "output" / "onnx"
 OUTPUT_DIR = ROOT / "ml" / "train" / "output"
 REPO_ID = "stylusnexus/agent-armor-classifier"
+# Keep published client revisions reserved even if their Hub refs are removed.
+SHIPPED_REVISIONS = frozenset({"main", "v2", "v3"})
 
 LABELS = [
     "hidden-html",
@@ -314,7 +316,7 @@ def main() -> None:
     parser.add_argument(
         "--revision",
         required=True,
-        help="Hugging Face branch to publish to (for example v2). Must not be main.",
+        help="Unused Hugging Face branch to publish to.",
     )
     parser.add_argument(
         "--base-revision",
@@ -331,10 +333,12 @@ def main() -> None:
         help="Build the model card and list the files; do not contact Hugging Face.",
     )
     args = parser.parse_args()
-    if args.revision == "main":
+    if not args.revision or args.revision.startswith("refs/"):
+        parser.error("--revision requires an unused branch name, without a refs/ prefix")
+    if args.revision in SHIPPED_REVISIONS:
         raise SystemExit(
-            "Refusing to push to main: published package versions download from "
-            "main-pinned checksums. Use a new revision such as v2."
+            f"Refusing to publish to {args.revision!r}: a shipped client uses this revision. "
+            "Choose an unused revision."
         )
 
     # Load eval report and build the model card
@@ -368,12 +372,20 @@ def main() -> None:
     print(f"Authenticated as: {user_info['name']}")
 
     api.create_repo(repo_id=REPO_ID, repo_type="model", private=False, exist_ok=True)
+    refs = api.list_repo_refs(repo_id=REPO_ID, repo_type="model")
+    if any(ref.name == args.revision for ref in [*refs.branches, *refs.tags]):
+        raise SystemExit(
+            f"Refusing to publish to {args.revision!r}: this branch or tag already exists. "
+            "Choose an unused revision."
+        )
+
+    # The Hub also rejects a branch created by another publisher after the ref check.
     api.create_branch(
         repo_id=REPO_ID,
         repo_type="model",
         branch=args.revision,
         revision=args.base_revision,
-        exist_ok=True,
+        exist_ok=False,
     )
     print(f"Repo ready: {REPO_ID}@{args.revision}")
 

@@ -113,17 +113,18 @@ Runs on the held-out test set. Saves `ml/train/output/eval_report.json`. Report:
 
 After evaluation passes the quality gate:
 
+Set `NEW_REVISION` to an unused Hugging Face branch name. The publisher refuses existing branches and tags, as well as revisions shipped to clients.
+
 ```bash
 # Export to ONNX + INT8 quantization
 KMP_DUPLICATE_LIB_OK=TRUE python3 -m ml.train.export_onnx
 
-# Push to a NEW HuggingFace revision (never main: published package versions
-# download from a pinned revision and check a baked-in SHA-256)
-KMP_DUPLICATE_LIB_OK=TRUE python3 -m ml.train.push_to_hub --revision v3 --dry-run   # inspect first
-KMP_DUPLICATE_LIB_OK=TRUE python3 -m ml.train.push_to_hub --revision v3
+# Inspect the file list offline before publishing.
+KMP_DUPLICATE_LIB_OK=TRUE python3 -m ml.train.push_to_hub --revision "${NEW_REVISION:?Set an unused revision}" --dry-run
+KMP_DUPLICATE_LIB_OK=TRUE python3 -m ml.train.push_to_hub --revision "${NEW_REVISION:?Set an unused revision}"
 ```
 
-Then, in one PR, set `HF_REVISION`, `MODEL_VERSION` (same value) and `MODEL_CHECKSUM` in `packages/ml/src/constants.ts`, and update the README measurement table and the numbers in the `push_to_hub.py` model card. Merge once `model-integrity` passes against the new revision, then the release PR.
+Then, in one PR, set `HF_REVISION`, `MODEL_VERSION` (same value) and `MODEL_CHECKSUM` in `packages/ml/src/constants.ts`, add the revision to `SHIPPED_REVISIONS` in `ml/train/push_to_hub.py`, and update the README measurement table and the numbers in the model card. Merge once `model-integrity` passes against the new revision, then the release PR.
 
 Regenerate the tokenizer golden ids from the exported model and commit them (the package test fails if `tokenizer.json` changes without this, #271):
 

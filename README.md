@@ -782,6 +782,8 @@ Pin an exact version (`"0.2.23"`) when scan results must be reproducible across 
 
 **The ML package pins its model.** Each version of `@stylusnexus/agentarmor-ml` downloads one fixed Hugging Face revision and checks its SHA-256, so installing a newer package is the only way the model changes. A model published later never changes the behaviour of an older package version. Both packages keep working when a newer version exists.
 
+The model publisher requires an unused Hugging Face branch name and rejects existing branches, tags, and revisions used by shipped clients.
+
 ## Framework Agnostic
 
 Agent Armor works with any LLM agent framework:
