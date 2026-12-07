@@ -1,2 +1,15 @@
-# Require maintainer review for repository changes and security-sensitive CI.
+# Maintainers own changes by default, including this policy file.
 * @evemcgivern @maneumeyer-chs
+
+# Routine Markdown documentation and work-plan entries have no required owner.
+/.work-plan/**/*.md
+/docs/**/*.md
+/README.md
+/CONTRIBUTING.md
+/packages/ml/README.md
+
+# Keep review for agent instructions, including files inside documentation paths.
+AGENTS.md @evemcgivern @maneumeyer-chs
+CLAUDE.md @evemcgivern @maneumeyer-chs
+GEMINI.md @evemcgivern @maneumeyer-chs
+SKILL.md @evemcgivern @maneumeyer-chs
