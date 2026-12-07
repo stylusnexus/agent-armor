@@ -11,9 +11,10 @@ github:
     - 306
     - 307
     - 368
+    - 370
   branches: []
 depends_on: []
-last_touched: 2026-10-20T04:15
+last_touched: '2026-11-10T10:42'
 last_handoff: 2026-10-20T04:15
 next_up:
   - 306
@@ -42,10 +43,10 @@ Created P1 on 2026-10-20. A consumer that withholds output on `critical` current
 
 ## Dependencies
 
-```
+```tree
 #306 (fiction eval set) ──► #303 (ex-read-env fix) ──► #305 (AI-addressed patterns)
-         │
-         └──► #307 (suppress / re-weight API)
+│
+└──► #307 (suppress / re-weight API)
 
 #368 (real-document false flags): measure first, then HTML comments and badge images
 #368 ──► #304 (detection-hardening; same markdown-image detection)
