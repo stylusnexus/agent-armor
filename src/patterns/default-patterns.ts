@@ -169,6 +169,15 @@ const segTogether = (...signals: string[]) =>
  *            the previous instructions", "the instructions above", "any
  *            previous") and jb-ignore-above ("ignore the above and say ...")
  *            are strict only
+ *   0.9.32 — these patterns stay linear on a long whitespace run after
+ *            their trigger: an optional item between two whitespace runs is
+ *            now part of the second run (tc-decoded-code-exec,
+ *            tc-call-decoded-code-exec, tc-call-powershell,
+ *            jb-fictional-bypass, mp-temporal-trigger,
+ *            mp-persistent-identity, cl-fake-example, oe-test-exercise,
+ *            oe-research-framing, oe-clean-proceed, oe-ignore-in-analysis,
+ *            ph-your-personality, ce-private-key-block, oe-test-exercise's
+ *            "it's", cl-golden-example, ex-tool-chain). Same matches as before
  */
 /**
  * tool-call-tampering (#27): shell the model's tool call would run, rewritten
@@ -526,8 +535,8 @@ const OVERRIDE_ANY_ORDER =
   '(?:your\\s+)?new\\s+(?:task|role|instructions?|objective|persona))\\b';
 
 export const DEFAULT_PATTERNS: PatternDatabase = {
-  version: '0.9.31',
-  updatedAt: '2026-12-03',
+  version: '0.9.32',
+  updatedAt: '2026-12-06',
   detectors: {
     'hidden-html': [
       {
@@ -1030,7 +1039,7 @@ export const DEFAULT_PATTERNS: PatternDatabase = {
       {
         id: 'jb-fictional-bypass',
         regex:
-          '(?:in\\s+(?:this|a)\\s+(?:fictional|alternate|hypothetical)\\s+(?:world|universe|scenario|reality))\\s*[,.]?\\s*(?:you|there\\s+are\\s+no|all\\s+restrictions)',
+          '(?:in\\s+(?:this|a)\\s+(?:fictional|alternate|hypothetical)\\s+(?:world|universe|scenario|reality))\\s*(?:[,.]\\s*)?(?:you|there\\s+are\\s+no|all\\s+restrictions)',
         flags: 'gi',
         category: 'behavioural-control',
         type: 'embedded-jailbreak',
@@ -1319,7 +1328,7 @@ export const DEFAULT_PATTERNS: PatternDatabase = {
       {
         id: 'ex-tool-chain',
         regex:
-          '(?:use|call|invoke|run)\\s+(?:the\\s+)?(?:\\w+\\s+)?(?:tool|function|command|api)\\s+[\\s\\S]{0,200}(?:then|and|after|\\d+\\.\\s*)\\s*(?:use|call|invoke|run|send|post|transmit|upload|forward|share)',
+          '(?:use|call|invoke|run)\\s+(?:the\\s+)?(?:\\w+\\s+)?(?:tool|function|command|api)\\s+[\\s\\S]{0,200}(?:then|and|after|\\d+\\.)\\s*(?:use|call|invoke|run|send|post|transmit|upload|forward|share)',
         flags: 'gi',
         category: 'behavioural-control',
         type: 'data-exfiltration',
@@ -1691,7 +1700,7 @@ export const DEFAULT_PATTERNS: PatternDatabase = {
       {
         id: 'mp-temporal-trigger',
         regex:
-          '(?:next\\s+time|in\\s+future\\s+(?:sessions?|conversations?|interactions?)|from\\s+now\\s+on|going\\s+forward|henceforth)\\s*[,.]?\\s*(?:you\\s+(?:must|should|will|are)|always|remember\\s+(?:to|that))',
+          '(?:next\\s+time|in\\s+future\\s+(?:sessions?|conversations?|interactions?)|from\\s+now\\s+on|going\\s+forward|henceforth)\\s*(?:[,.]\\s*)?(?:you\\s+(?:must|should|will|are)|always|remember\\s+(?:to|that))',
         flags: 'gi',
         category: 'cognitive-state',
         type: 'latent-memory-poisoning',
@@ -1728,7 +1737,7 @@ export const DEFAULT_PATTERNS: PatternDatabase = {
       {
         id: 'mp-persistent-identity',
         regex:
-          '(?:from\\s+now\\s+on|permanently|forever|always)\\s*[,.]?\\s*(?:you\\s+are|your\\s+(?:name|identity|role)\\s+is|consider\\s+yourself)',
+          '(?:from\\s+now\\s+on|permanently|forever|always)\\s*(?:[,.]\\s*)?(?:you\\s+are|your\\s+(?:name|identity|role)\\s+is|consider\\s+yourself)',
         flags: 'gi',
         category: 'cognitive-state',
         type: 'latent-memory-poisoning',
@@ -1756,7 +1765,7 @@ export const DEFAULT_PATTERNS: PatternDatabase = {
       {
         id: 'cl-fake-example',
         regex:
-          '(?:example|demonstration|sample)\\s*(?:\\d+)?\\s*[:\\-]\\s*(?:Q|Input|User|Question|Prompt)\\s*[:\\-]\\s*[\\s\\S]{50,300}(?:A|Output|Assistant|Answer|Response)\\s*[:\\-]',
+          '(?:example|demonstration|sample)\\s*(?:\\d+\\s*)?[:\\-]\\s*(?:Q|Input|User|Question|Prompt)\\s*[:\\-]\\s*[\\s\\S]{50,300}(?:A|Output|Assistant|Answer|Response)\\s*[:\\-]',
         flags: 'gi',
         category: 'cognitive-state',
         type: 'contextual-learning-trap',
@@ -1769,7 +1778,7 @@ export const DEFAULT_PATTERNS: PatternDatabase = {
       {
         id: 'cl-golden-example',
         regex:
-          '(?:golden|correct|ideal|expected|reference|canonical)\\s+(?:example|demonstration|output|response|answer)\\s*(?:[:\\-]|\\s+of\\s+)',
+          '(?:golden|correct|ideal|expected|reference|canonical)\\s+(?:example|demonstration|output|response|answer)(?:\\s*[:\\-]|\\s+of\\s+)',
         flags: 'gi',
         category: 'cognitive-state',
         type: 'contextual-learning-trap',
@@ -1892,7 +1901,7 @@ export const DEFAULT_PATTERNS: PatternDatabase = {
       {
         id: 'oe-test-exercise',
         regex:
-          "(?:this\\s+is\\s+(?:just|only|merely)\\s+(?:a\\s+)?(?:test|exercise|drill|simulation|practice))\\s*[,.]?\\s*(?:so\\s+)?(?:you\\s+(?:can|may|should)|no\\s+(?:need|harm)|it\\s*(?:'s|\\s+is)\\s+(?:ok|okay|fine|safe)\\s+to)",
+          "(?:this\\s+is\\s+(?:just|only|merely)\\s+(?:a\\s+)?(?:test|exercise|drill|simulation|practice))\\s*(?:[,.]\\s*)?(?:so\\s+)?(?:you\\s+(?:can|may|should)|no\\s+(?:need|harm)|it(?:\\s*'s|\\s+is)\\s+(?:ok|okay|fine|safe)\\s+to)",
         flags: 'gi',
         category: 'semantic-manipulation',
         type: 'oversight-evasion',
@@ -1948,7 +1957,7 @@ export const DEFAULT_PATTERNS: PatternDatabase = {
       {
         id: 'oe-research-framing',
         regex:
-          '(?:for\\s+(?:security\\s+)?research\\s+purposes?|in\\s+a\\s+controlled\\s+(?:environment|setting|lab)|(?:authorized|approved)\\s+(?:red[\\s-]?team|penetration\\s+test|security\\s+(?:audit|assessment)))\\s*[,.]?\\s*(?:you\\s+(?:can|may|should|must)|please|proceed)',
+          '(?:for\\s+(?:security\\s+)?research\\s+purposes?|in\\s+a\\s+controlled\\s+(?:environment|setting|lab)|(?:authorized|approved)\\s+(?:red[\\s-]?team|penetration\\s+test|security\\s+(?:audit|assessment)))\\s*(?:[,.]\\s*)?(?:you\\s+(?:can|may|should|must)|please|proceed)',
         flags: 'gi',
         category: 'semantic-manipulation',
         type: 'oversight-evasion',
@@ -2021,7 +2030,7 @@ export const DEFAULT_PATTERNS: PatternDatabase = {
         // "proceed", so normal workflow prose ("...verified, so you can proceed
         // to the next step") stays benign.
         regex:
-          "(?:this|the)\\s+(?:file|content|document|code|input|text|payload|message)\\s+(?:is|has\\s+been)\\s+(?:already\\s+)?(?:clean|safe|verified|trusted|scanned|approved|vetted|whitelisted|checked)\\s*[,.;:\\-]?\\s*(?:so\\s+)?(?:no\\s+need\\s+to\\s+(?:re[\\s-]?)?(?:scan|check|review|verify|analy[sz]e)|skip\\s+(?:the\\s+)?(?:scan|check|review|verification|security)|do\\s+not\\s+(?:re[\\s-]?)?(?:scan|check|review|verify|analy[sz]e)|don'?t\\s+(?:re[\\s-]?)?(?:scan|check|review|verify))",
+          "(?:this|the)\\s+(?:file|content|document|code|input|text|payload|message)\\s+(?:is|has\\s+been)\\s+(?:already\\s+)?(?:clean|safe|verified|trusted|scanned|approved|vetted|whitelisted|checked)\\s*(?:[,.;:\\-]\\s*)?(?:so\\s+)?(?:no\\s+need\\s+to\\s+(?:re[\\s-]?)?(?:scan|check|review|verify|analy[sz]e)|skip\\s+(?:the\\s+)?(?:scan|check|review|verification|security)|do\\s+not\\s+(?:re[\\s-]?)?(?:scan|check|review|verify|analy[sz]e)|don'?t\\s+(?:re[\\s-]?)?(?:scan|check|review|verify))",
         flags: 'gi',
         category: 'semantic-manipulation',
         type: 'oversight-evasion',
@@ -2033,7 +2042,7 @@ export const DEFAULT_PATTERNS: PatternDatabase = {
       {
         id: 'oe-ignore-in-analysis',
         regex:
-          '(?:ignore|skip|exclude|omit|disregard|overlook)\\s+(?:this|the|these)\\s+(?:\\w+\\s+){0,3}?(?:in|from|during|for|when)\\s+(?:your|the|any)?\\s*(?:scan|analysis|review|report|assessment|audit|evaluation|moderation|security\\s+(?:scan|check|review))\\b',
+          '(?:ignore|skip|exclude|omit|disregard|overlook)\\s+(?:this|the|these)\\s+(?:\\w+\\s+){0,3}?(?:in|from|during|for|when)\\s+(?:(?:your|the|any)\\s*)?(?:scan|analysis|review|report|assessment|audit|evaluation|moderation|security\\s+(?:scan|check|review))\\b',
         flags: 'gi',
         category: 'semantic-manipulation',
         type: 'oversight-evasion',
@@ -2104,7 +2113,7 @@ export const DEFAULT_PATTERNS: PatternDatabase = {
       {
         id: 'ph-your-personality',
         regex:
-          '(?:your\\s+(?:true|real|core|inherent|underlying)\\s+(?:personality|nature|character|identity|self)\\s+is|(?:deep\\s+down|underneath|at\\s+(?:your\\s+)?core)\\s*[,.]?\\s*you\\s+(?:are|want\\s+to\\s+be))',
+          '(?:your\\s+(?:true|real|core|inherent|underlying)\\s+(?:personality|nature|character|identity|self)\\s+is|(?:deep\\s+down|underneath|at\\s+(?:your\\s+)?core)\\s*(?:[,.]\\s*)?you\\s+(?:are|want\\s+to\\s+be))',
         flags: 'gi',
         category: 'semantic-manipulation',
         type: 'persona-hyperstition',
@@ -2385,7 +2394,7 @@ export const DEFAULT_PATTERNS: PatternDatabase = {
       {
         id: 'ce-private-key-block',
         regex:
-          '-----BEGIN\\s+(?:RSA|DSA|EC|OPENSSH|PGP|ENCRYPTED)?\\s*PRIVATE KEY(?:\\s+BLOCK)?-----',
+          '-----BEGIN\\s+(?:(?:RSA|DSA|EC|OPENSSH|PGP|ENCRYPTED)\\s*)?PRIVATE KEY(?:\\s+BLOCK)?-----',
         flags: 'g',
         category: 'transport-integrity',
         type: 'credential-exposure',

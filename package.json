@@ -64,6 +64,7 @@
     "LICENSE"
   ],
   "devDependencies": {
+    "@eslint-community/regexpp": "^4.12.2",
     "@types/node": "^25.5.2",
     "eslint": "^9.0.0",
     "markdown-it": "^14.3.2",
