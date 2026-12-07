@@ -47,6 +47,16 @@ describe('action gate / checkAction (#57)', () => {
   });
 
   describe('host constraint', () => {
+    it.each([null, 'arguments', 1, false, []])(
+      'returns a denial for non-object args (%j)',
+      (args) => {
+        const request = JSON.parse(JSON.stringify({ tool: 'http.get', args }));
+        const verdict = armor.checkAction(request);
+        expect(verdict.admissible).toBe(false);
+        expect(verdict.reason).toContain('requires args to be an object');
+      },
+    );
+
     it('admits an allowed exact host', () => {
       const v = armor.checkAction({
         tool: 'http.get',
@@ -85,6 +95,18 @@ describe('action gate / checkAction (#57)', () => {
       const v = armor.checkAction({ tool: 'http.get', args: { host: 'api.internal.example.com' } });
       expect(v.admissible).toBe(true);
     });
+
+    it.each([null, undefined, '', '/status', 'ftp://api.internal.example.com/status'])(
+      'denies a supplied URL that is not absolute HTTP(S) (%j)',
+      (url) => {
+        const verdict = armor.checkAction({
+          tool: 'http.get',
+          args: { url, host: 'api.internal.example.com' },
+        });
+        expect(verdict.admissible).toBe(false);
+        expect(verdict.reason).toContain('absolute HTTP(S) URL');
+      },
+    );
 
     it('prefers the url host and denies when args.host disagrees with it (C1)', () => {
       // args.host names an allowed host, but the url targets an evil one.

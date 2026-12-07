@@ -179,6 +179,20 @@ describe('evidence package — aggregation and verification', () => {
     expect(verifyEvidencePackage(tampered, pkg)).toBe(false);
   });
 
+  it.each([
+    { schemaVersion: 'audit-evidence-package.unknown' },
+    { detectorVersions: ['patterns@0.0.0'] },
+    { exceptionRecordIds: [] },
+    { rawContentStored: true },
+  ])('rejects a summary with a mismatched field (%j)', (overrides) => {
+    const records = [makeRecord('exception', { exception: { reason: 'x', actor: 'y' } })];
+    const pkg = buildEvidencePackage(records, {
+      periodStart: '2026-06-01T00:00:00Z',
+      periodEnd: '2026-06-30T23:59:59Z',
+    });
+    expect(verifyEvidencePackage(records, { ...pkg, ...overrides } as typeof pkg)).toBe(false);
+  });
+
   it('sets rawContentStored true only when at least one record has includeEvidence-populated evidence', () => {
     const clean = buildEvidencePackage([makeRecord('allow')], { periodStart: 'x', periodEnd: 'y' });
     expect(clean.rawContentStored).toBe(false);

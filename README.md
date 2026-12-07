@@ -396,7 +396,7 @@ if (!verdict.admissible) throw new ActionBlockedError(verdict.reason); // fail c
 Matching is binary and **fails closed**:
 
 - **Default-deny** — a tool not on the allowlist is refused; an empty `allowedActions` denies _everything_ (it is not allow-all). A rule with no constraints (`{ tool: 'fs.read' }`) admits any args for that tool, so always add the constraints a tool needs.
-- **`hosts`** — the request host is taken from the `args.url` hostname (what an HTTP tool actually fetches); `args.host` is used only when no `args.url` is present, and a request whose `url` and `host` disagree is denied. Supports exact hosts and `*.domain` subdomain wildcards (which also match the apex); a trailing FQDN dot is ignored.
+- **`hosts`** — when present, `args.url` must be a valid absolute HTTP(S) URL. Its hostname must match the allowlist and agree with any supplied `args.host`. A request without `args.url` can use `args.host` alone. Exact hosts and `*.domain` subdomain wildcards are supported. Wildcards also match the apex, and trailing FQDN dots are ignored. Pass the same canonical URL to the gate and the HTTP client.
 - **`paths`** — `args.path` must match one of the [glob](src/glob.ts) patterns (`*` within a segment, `**` across segments, `?`, `[a-z]`/`[!…]` classes, `{a,b}` alternation). The gate has no trusted base directory, so it **fails closed** on absolute paths, parent-directory traversal (`..`), percent-encoding, non-ASCII, a leading `~` (home-directory expansion), and URL/stream wrappers (`php://`, `file://`) — pass an already-decoded, relative path.
 - **`mode: 'read-only'`** — refuses requests that signal a write: `args.mode` of `write`/`read-write`, `args.write === true`, `args.readOnly === false`, or an HTTP `args.method` other than GET/HEAD/OPTIONS. This is a known-signal check, not content inspection — it does not parse SQL or command bodies.
 
@@ -581,8 +581,10 @@ Aggregate a batch of records (e.g. read from a JSONL sink) into a tamper-evident
 import { buildEvidencePackage, verifyEvidencePackage } from '@stylusnexus/agentarmor';
 
 const pkg = buildEvidencePackage(records, { periodStart, periodEnd });
-verifyEvidencePackage(records, pkg); // false if any record was edited/added/removed/reordered since
+verifyEvidencePackage(records, pkg);
 ```
+
+Verification checks the schema version, record digest, and summary fields derived from the records. Reporting period dates come from the caller and require independent validation.
 
 See `examples/audit-logging.ts` and `examples/audit-evidence-package.ts` for full working examples.
 
@@ -781,6 +783,8 @@ In `0.x`, a caret range allows patch updates only (`^0.2.23` means `>=0.2.23 <0.
 Pin an exact version (`"0.2.23"`) when scan results must be reproducible across builds, and bump it on purpose. `armor.patternVersion` reports the pattern database version, which changes whenever detection changes; the changelog lists what changed.
 
 **The ML package pins its model.** Each version of `@stylusnexus/agentarmor-ml` downloads one fixed Hugging Face revision and checks its SHA-256, so installing a newer package is the only way the model changes. A model published later never changes the behaviour of an older package version. Both packages keep working when a newer version exists.
+
+The model publisher requires an unused Hugging Face branch name and rejects existing branches, tags, and revisions used by shipped clients.
 
 ## Framework Agnostic
 
