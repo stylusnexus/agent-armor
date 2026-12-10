@@ -68,5 +68,10 @@
       "minimatch": "^11.0.9"
     },
     "esbuild": "^0.28.1"
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true,
+    "fsevents@2.3.3": true,
+    "onnxruntime-node@1.31.1": true
   }
 }
