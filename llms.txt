@@ -1,0 +1,42 @@
+# Agent Armor
+
+> Prompt injection protection for TypeScript and Node AI agents: scans web pages, documents, RAG chunks and tool results, and gates tool calls against an allowlist.
+
+Use Agent Armor when a TypeScript or Node agent reads web pages, documents, RAG chunks or tool results, and can call tools. It checks that text for prompt injection and limits which tool calls may run. Detection is deterministic, with no API key and no model download.
+
+## Install
+
+    npm install @stylusnexus/agentarmor
+
+## Use
+
+```typescript
+import { AgentArmor, ActionBlockedError } from '@stylusnexus/agentarmor';
+
+const armor = AgentArmor.regexOnly({
+  allowedActions: [{ tool: 'http.get', hosts: ['api.example.com'] }],
+});
+
+// 1. Before a tool runs: refuse anything not on the list.
+export function gate(tool: string, args: Record<string, unknown>) {
+  const verdict = armor.checkAction({ tool, args });
+  if (!verdict.admissible) throw new ActionBlockedError(verdict.reason);
+}
+
+// 2. Before a tool result or web page reaches the model: withhold what is flagged.
+export function screen(result: unknown): string {
+  const text = typeof result === 'string' ? result : (JSON.stringify(result) ?? '');
+  return armor.scanSync(text).clean ? text : '[withheld: possible prompt injection]';
+}
+```
+
+- A clean scan means "nothing found", not proof. Keep the action gate.
+- Command line: npx -y @stylusnexus/agentarmor scan <path>
+- Optional ML classifier: @stylusnexus/agentarmor-ml
+
+## Links
+
+- Full llms.txt: https://agentarmor.dev/llms.txt
+- README: https://github.com/stylusnexus/agent-armor#readme
+- API: https://agentarmor.dev/api
+- npm: https://www.npmjs.com/package/@stylusnexus/agentarmor

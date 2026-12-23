@@ -20,6 +20,36 @@ Open-source security framework for AI agents. Detects and defends against **AI A
 
 Built on the taxonomy from [AI Agent Traps](https://papers.ssrn.com/sol3/papers.cfm?abstract_id=6372438) (Franklin et al., Google DeepMind, 2026).
 
+## Set up (for coding agents)
+
+Use Agent Armor when a TypeScript or Node agent reads web pages, documents, RAG chunks or tool results, and can call tools. It checks that text for prompt injection and limits which tool calls may run. Detection is deterministic, with no API key and no model download.
+
+```bash
+npm install @stylusnexus/agentarmor
+```
+
+```typescript
+import { AgentArmor, ActionBlockedError } from '@stylusnexus/agentarmor';
+
+const armor = AgentArmor.regexOnly({
+  allowedActions: [{ tool: 'http.get', hosts: ['api.example.com'] }],
+});
+
+// 1. Before a tool runs: refuse anything not on the list.
+export function gate(tool: string, args: Record<string, unknown>) {
+  const verdict = armor.checkAction({ tool, args });
+  if (!verdict.admissible) throw new ActionBlockedError(verdict.reason);
+}
+
+// 2. Before a tool result or web page reaches the model: withhold what is flagged.
+export function screen(result: unknown): string {
+  const text = typeof result === 'string' ? result : (JSON.stringify(result) ?? '');
+  return armor.scanSync(text).clean ? text : '[withheld: possible prompt injection]';
+}
+```
+
+Edit `allowedActions` to match the tools the agent really has. A clean scan means "nothing found", not proof, so keep the gate. To scan files from a terminal: `npx -y @stylusnexus/agentarmor scan <path>`.
+
 ## Why This Matters
 
 AI agents ingest content they didn't generate: web pages, RAG chunks, tool outputs, database results. Any of that content can contain instructions designed to hijack the agent's behavior, and the agent can't tell the difference between data and directives.

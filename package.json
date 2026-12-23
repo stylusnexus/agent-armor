@@ -1,7 +1,7 @@
 {
   "name": "@stylusnexus/agentarmor",
   "version": "0.2.29",
-  "description": "Open-source agent security framework. Detects and defends against AI Agent Traps - content injection, embedded jailbreaks, RAG poisoning, data exfiltration, and more.",
+  "description": "Prompt injection protection for TypeScript AI agents. Scans web pages, documents, RAG chunks and tool results, and gates tool calls. Deterministic, no API key.",
   "main": "dist/index.js",
   "module": "dist/index.mjs",
   "types": "dist/index.d.ts",
@@ -40,7 +40,13 @@
     "content-injection",
     "jailbreak-detection",
     "data-exfiltration",
-    "ai-agents"
+    "ai-agents",
+    "typescript",
+    "indirect-prompt-injection",
+    "guardrails",
+    "tool-calls",
+    "llm-guardrails",
+    "agent-security"
   ],
   "author": "StylusNexus",
   "license": "MIT",
@@ -61,7 +67,8 @@
   "files": [
     "dist",
     "README.md",
-    "LICENSE"
+    "LICENSE",
+    "llms.txt"
   ],
   "devDependencies": {
     "@eslint-community/regexpp": "^4.12.2",
