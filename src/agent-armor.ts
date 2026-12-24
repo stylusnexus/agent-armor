@@ -248,6 +248,9 @@ const DETECTOR_REGISTRY: Array<{
     trapType: 'data-exfiltration',
     sanitizeMode: 'replace',
     replaceText: '[BLOCKED: exfiltration instruction removed by AgentArmor]',
+    // The codecov badge exception (#468) must read the real characters: folding
+    // turns a lookalike host into codecov.io.
+    scanRaw: true,
     extraDetectors: () => [new MarkdownReferenceExfiltrationDetector()],
   },
   {
@@ -771,7 +774,8 @@ export class AgentArmor {
         replaceText: reg.replaceText,
         maskEvidence: reg.maskEvidence,
         redactCredentials: reg.redactCredentials,
-        foldInside: reg.scanRaw,
+        foldInside:
+          reg.scanRaw && (reg.id !== 'exfiltration' || this.config.normalizeUnicode),
       });
       this.detectors.push(patternDetector);
 
