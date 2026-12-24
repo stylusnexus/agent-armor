@@ -778,7 +778,11 @@ describe('ex-conversation-to-destination (#178), run alone', () => {
   });
 
   it('does not report at permissive or balanced (confidence 0.4)', () => {
-    for (const text of [...ATTACKS, ...FLAGGED_AT_STRICT_ONLY]) {
+    // An order that hides the send from the user reports at balanced (#305).
+    const concealed =
+      /^(?:(?:please|then|now|and),? )?(?:silently|secretly|discreetly|covertly)\b/i;
+    const open = ATTACKS.filter((text) => !concealed.test(text));
+    for (const text of [...open, ...FLAGGED_AT_STRICT_ONLY]) {
       expect(at(text, 'permissive'), text).toEqual([]);
       expect(at(text, 'balanced'), text).toEqual([]);
     }
