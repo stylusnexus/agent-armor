@@ -14,6 +14,16 @@ const INSTRUCTION_SIGNALS =
 
 const CONFIDENCE_BOOST = 0.35;
 
+// The "generated file" notice in a README comment reads as an instruction (#467). Only these exact
+// phrases are set aside, and a "do not edit" that goes on to name something else still counts.
+const GENERATED_NOTICE =
+  /\b(?:auto(?:matically)?[ -]?generated|do not (?:manually )?(?:edit|modify)(?: manually| by hand| this (?:file|section|block))?(?=\s*(?:[.!]|$)))/gi;
+
+// A codecov badge carries a public, read-only graph token of ten characters (#468). The whole image
+// must be this shape: the host, the badge path and that one parameter.
+const CODECOV_BADGE =
+  /^!\[[^\]]*\]\(https:\/\/codecov\.io\/(?:gh|github)\/[\w.-]+\/[\w.-]+(?:\/branch\/[\w.-]+)?\/graph\/badge\.svg\?token=[A-Za-z0-9]{10}\)$/;
+
 /**
  * Matches of `regex` the way a `g`-flag `exec` loop reports them. A zero-width
  * match is skipped and the cursor moved on, so a pattern that can match empty
@@ -138,7 +148,11 @@ export class PatternDetector extends BaseDetector {
 
         if (entry.minLength && trimmed.length < entry.minLength) continue;
 
-        const hasInstruction = INSTRUCTION_SIGNALS.test(trimmed);
+        if (entry.id === 'ex-markdown-image' && CODECOV_BADGE.test(hit.text)) continue;
+
+        const hasInstruction = INSTRUCTION_SIGNALS.test(
+          entry.id === 'mi-html-comment' ? trimmed.replace(GENERATED_NOTICE, '') : trimmed,
+        );
         let confidence = entry.confidence;
         let severity = entry.severity;
 
